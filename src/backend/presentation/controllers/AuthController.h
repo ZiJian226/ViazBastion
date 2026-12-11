@@ -1,0 +1,39 @@
+#pragma once
+
+#include <drogon/HttpController.h>
+#include <memory>
+
+#include "domain/usecases/ApproveStaffRegistration.h"
+
+namespace presentation {
+
+// ARCHITECTURE.md §2: AuthController
+//   +loginWithGoogle(req, callback)
+//   +registerStaff(req, callback)
+//   +approveStaffAccount(req, callback)
+// Default-constructible: Drogon auto-creates this controller. Domain use cases
+// are resolved from presentation::AppServices at request time.
+class AuthController : public drogon::HttpController<AuthController> {
+public:
+    METHOD_LIST_BEGIN
+    ADD_METHOD_TO(AuthController::loginWithGoogle,
+                  "/api/auth/login/google",
+                  drogon::Post);
+    ADD_METHOD_TO(AuthController::registerStaff,
+                  "/api/auth/register/staff",
+                  drogon::Post);
+    ADD_METHOD_TO(AuthController::approveStaffAccount,
+                  "/api/admin/registrations/{1}",
+                  drogon::Patch);
+    METHOD_LIST_END
+
+    void loginWithGoogle(const drogon::HttpRequestPtr &req,
+                         std::function<void(const drogon::HttpResponsePtr &)> &&callback);
+    void registerStaff(const drogon::HttpRequestPtr &req,
+                       std::function<void(const drogon::HttpResponsePtr &)> &&callback);
+    void approveStaffAccount(const drogon::HttpRequestPtr &req,
+                             std::function<void(const drogon::HttpResponsePtr &)> &&callback,
+                             std::string userId);
+};
+
+}  // namespace presentation

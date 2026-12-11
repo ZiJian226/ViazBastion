@@ -1,0 +1,18 @@
+{
+  "listeners": [
+    {
+      "address": "0.0.0.0",
+      "port": 8080
+    }
+  ],
+  "threads_num": 4,
+  "enable_ssl": false,
+  "document_root": "./",
+  "upload_path": "./uploads",
+  "session": {
+    "timeout": 86400
+  },
+  "log_file": "./logs/viaz-bastion.log",
+  "log_level": "INFO",
+  "log_rotation": true
+}
