@@ -1,0 +1,88 @@
+name: DAST (OWASP ZAP)
+
+# Dynamic analysis: build the images, run the full stack behind a Caddy ingress
+# (mirrors deploy/k8s/caddy-ingress.yaml routing), then run an OWASP ZAP baseline
+# (passive) scan against the running app. Baseline is non-destructive and safe
+# for CI; it flags missing headers, cookie flags, info leaks, etc.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dast-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zap-baseline:
+    name: ZAP Baseline Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build backend image
+        run: docker build -f deploy/docker/backend.Dockerfile -t viazbastion-backend:ci .
+
+      - name: Build frontend image
+        run: docker build -f deploy/docker/frontend.Dockerfile -t viazbastion-frontend:ci .
+
+      - name: Start stack behind a local Caddy ingress
+        run: |
+          set -euo pipefail
+          docker network create vbnet
+
+          docker run -d --name backend  --network vbnet --network-alias backend  viazbastion-backend:ci
+          docker run -d --name frontend --network vbnet --network-alias frontend viazbastion-frontend:ci
+
+          # Local ingress mirrors deploy/k8s/caddy-ingress.yaml routing over
+          # plain HTTP; config is the committed deploy/docker/Caddyfile.ingress-local.
+          docker run -d --name ingress --network vbnet -p 8080:8080 \
+            -v "$GITHUB_WORKSPACE/deploy/docker/Caddyfile.ingress-local:/etc/caddy/Caddyfile:ro" \
+            --entrypoint caddy caddy:2.10.0-alpine \
+            run --config /etc/caddy/Caddyfile --adapter caddyfile
+
+      - name: Wait for the app to be ready
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/api/health >/dev/null 2>&1; then
+              echo "App is up."; curl -s http://127.0.0.1:8080/api/health; echo; exit 0
+            fi
+            echo "waiting ($i)…"; sleep 2
+          done
+          echo "App did not become ready; dumping logs:" >&2
+          docker logs ingress  || true
+          docker logs backend  || true
+          docker logs frontend || true
+          exit 1
+
+      - name: OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.15.0
+        with:
+          target: http://127.0.0.1:8080
+          # -I: do not fail the job on warnings (baseline findings are advisory).
+          #     Flip to "-l WARN" / remove -I to make findings a hard gate.
+          cmd_options: "-I -a"
+          fail_action: false
+          allow_issue_writing: false
+          artifact_name: zap-baseline-report
+
+      - name: Tear down stack
+        if: always()
+        run: |
+          docker rm -f ingress backend frontend || true
+          docker network rm vbnet || true
