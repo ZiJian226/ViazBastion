@@ -48,21 +48,30 @@ OCI_NOSQL_COMPARTMENT_ID=<compartment-ocid>
 OBJECT_STORAGE_REGION=ap-singapore-1
 OBJECT_STORAGE_NAMESPACE=axgvnyyileyb
 OBJECT_STORAGE_BUCKET=viazbastion-media
-OBJECT_STORAGE_ENDPOINT=https://oraclecloud.com
+# Endpoint form: https://<namespace>.compat.objectstorage.<region>.oraclecloud.com
+OBJECT_STORAGE_ENDPOINT=https://<namespace>.compat.objectstorage.ap-singapore-1.oraclecloud.com
 OBJECT_STORAGE_ACCESS_KEY_ID=<access-key-id>
 OBJECT_STORAGE_SECRET_ACCESS_KEY=<secret-access-key>
 
 # Google OAuth 2.0
 GOOGLE_CLIENT_ID=<google-client-id>
 GOOGLE_CLIENT_SECRET=<google-client-secret>
+GOOGLE_REDIRECT_URI=https://projectzj.ddns.net/api/auth/login/google
 
-# OCI SMTP Email Delivery
-SMTP_HOST=oraclecloud.com
+# OCI SMTP Email Delivery (host is regional: smtp.email.<region>.oci.oraclecloud.com)
+SMTP_HOST=smtp.email.ap-singapore-1.oci.oraclecloud.com
 SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=<oci-smtp-user>
 SMTP_PASSWORD=<oci-smtp-password>
 EMAIL_FROM=makotoazusa226@gmail.com
+
+# Auth & Bootstrap (JWT signing + first-boot Owner seed, FR-1.1 / FR-1.3)
+JWT_SECRET=<64-char-random-hex>   # generate with `openssl rand -hex 32`
+JWT_ISSUER=viazbastion
+JWT_ACCESS_TTL=3600
+OWNER_SEED_EMAIL=<owner-admin-email>
+OWNER_SEED_PASSWORD=<strong-owner-password>   # hashed with Argon2id on first boot
 ```
 
 ## 4. Functional Requirements (FR)
