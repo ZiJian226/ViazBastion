@@ -8,6 +8,7 @@
   "threads_num": 4,
   "enable_ssl": false,
   "document_root": "./",
+  "upload_path": "./uploads",
   "session": {
     "timeout": 86400
   },
