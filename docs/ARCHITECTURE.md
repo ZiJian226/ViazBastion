@@ -6,7 +6,7 @@
 
 ## 1. High-Level System & Deployment Topology
 
-ViazBastion runs as a decoupled two-tier web application deployed on an **Oracle Cloud Always Free VM** using **Docker + Kubernetes (K3s)** behind a **Caddy** reverse proxy (`projectzj.ddns.net`).
+ViazBastion runs as a decoupled two-tier web application deployed on an **Oracle Cloud Always Free VM** using **Docker + Kubernetes (K3s)** behind a **Caddy** reverse proxy (`viazbastion.ddns.net`).
 
 ```mermaid
 flowchart LR
