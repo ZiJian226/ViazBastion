@@ -1,0 +1,186 @@
+# Caddy ingress: public reverse proxy + automatic Let's Encrypt TLS for
+# projectzj.ddns.net (SPEC §2, ARCHITECTURE §1).
+#
+#   /*     -> frontend:8080
+#   /api/* -> backend:8080
+#
+# Runs as an in-cluster Deployment behind a K3s ServiceLB LoadBalancer. Caddy
+# listens on unprivileged 8080/8443 and the Service maps 80/443 onto them, so
+# the container stays non-root. Disable the bundled K3s Traefik (or leave it
+# unused) to avoid competing on ports 80/443. Certificate state lives in an
+# emptyDir: keep this workload at one replica.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: caddy-config
+  namespace: viazbastion
+  labels:
+    app.kubernetes.io/name: caddy
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: viazbastion
+data:
+  Caddyfile: |
+    {
+        admin off
+        email {$CADDY_EMAIL}
+        http_port 8080
+        https_port 8443
+    }
+
+    {$CADDY_HOST} {
+        encode zstd gzip
+
+        header {
+            Strict-Transport-Security "max-age=31536000; includeSubDomains"
+            X-Content-Type-Options "nosniff"
+            X-Frame-Options "DENY"
+            Referrer-Policy "strict-origin-when-cross-origin"
+            Permissions-Policy "camera=(), microphone=(), geolocation=()"
+            -Server
+        }
+
+        handle /api/* {
+            reverse_proxy backend.viazbastion.svc.cluster.local:8080
+        }
+
+        handle {
+            reverse_proxy frontend.viazbastion.svc.cluster.local:8080
+        }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: caddy
+  namespace: viazbastion
+  labels:
+    app.kubernetes.io/name: caddy
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: viazbastion
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: caddy
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: caddy
+        app.kubernetes.io/component: ingress
+        app.kubernetes.io/part-of: viazbastion
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: caddy
+          image: caddy:2.10.0-alpine
+          imagePullPolicy: IfNotPresent
+          args:
+            - run
+            - --config
+            - /etc/caddy/Caddyfile
+            - --adapter
+            - caddyfile
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+            - name: https
+              containerPort: 8443
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: viazbastion-config
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+              ephemeral-storage: 32Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+              ephemeral-storage: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          volumeMounts:
+            - name: caddyfile
+              mountPath: /etc/caddy
+              readOnly: true
+            # ACME account keys, certificates and autosave state.
+            - name: caddy-data
+              mountPath: /data
+            - name: caddy-config
+              mountPath: /config
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: caddyfile
+          configMap:
+            name: caddy-config
+            items:
+              - key: Caddyfile
+                path: Caddyfile
+        - name: caddy-data
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: caddy-config
+          emptyDir:
+            sizeLimit: 32Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: caddy
+  namespace: viazbastion
+  labels:
+    app.kubernetes.io/name: caddy
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/part-of: viazbastion
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: caddy
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
+    - name: https
+      port: 443
+      targetPort: https
+      protocol: TCP
