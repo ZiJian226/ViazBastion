@@ -1,5 +1,5 @@
 # Caddy ingress: public reverse proxy + automatic Let's Encrypt TLS for
-# projectzj.ddns.net (SPEC §2, ARCHITECTURE §1).
+# viazbastion.ddns.net (SPEC §2, ARCHITECTURE §1).
 #
 #   /*     -> frontend:8080
 #   /api/* -> backend:8080

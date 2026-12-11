@@ -92,7 +92,7 @@ COPY --chown=10001:10001 src/backend/config.json /app/config.json
 RUN mkdir -p /app/logs /app/uploads \
     && chown 10001:10001 /app/logs /app/uploads
 
-ENV APP_URL=https://projectzj.ddns.net
+ENV APP_URL=https://viazbastion.ddns.net
 
 USER 10001:10001
 EXPOSE 8080

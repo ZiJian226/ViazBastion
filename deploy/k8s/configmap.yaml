@@ -10,10 +10,10 @@ metadata:
     app.kubernetes.io/part-of: viazbastion
 data:
   # App & reverse proxy
-  APP_URL: "https://projectzj.ddns.net"
-  CADDY_HOST: "projectzj.ddns.net"
+  APP_URL: "https://viazbastion.ddns.net"
+  CADDY_HOST: "viazbastion.ddns.net"
   # ACME account contact for Let's Encrypt issuance (non-secret).
-  CADDY_EMAIL: "admin@projectzj.ddns.net"
+  CADDY_EMAIL: "admin@viazbastion.ddns.net"
 
   # Oracle Cloud NoSQL
   OCI_NOSQL_REGION: "ap-singapore-1"
@@ -29,4 +29,4 @@ data:
   SMTP_PORT: "587"
   SMTP_SECURE: "false"
   # Must be a sender/domain approved by OCI Email Delivery before mail dispatches.
-  EMAIL_FROM: "noreply@projectzj.ddns.net"
+  EMAIL_FROM: "noreply@viazbastion.ddns.net"
