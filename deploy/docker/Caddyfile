@@ -1,0 +1,30 @@
+# Frontend container Caddyfile (static SPA server, no TLS here).
+# The public hostname, automatic HTTPS and /api/* routing live in the Caddy
+# ingress (deploy/k8s/caddy-ingress.yaml).
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	root * /srv
+
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Cross-Origin-Opener-Policy "same-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Immutable hashed assets from Vite.
+	@hashed path /assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	# SPA history fallback: unknown paths render index.html.
+	try_files {path} /index.html
+	file_server
+}

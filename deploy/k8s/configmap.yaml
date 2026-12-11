@@ -1,0 +1,32 @@
+# Non-secret runtime configuration shared by the backend and the Caddy ingress
+# (SPEC §3). Credentials and OAuth/SMTP passwords belong in the Secret instead.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: viazbastion-config
+  namespace: viazbastion
+  labels:
+    app.kubernetes.io/name: viazbastion
+    app.kubernetes.io/part-of: viazbastion
+data:
+  # App & reverse proxy
+  APP_URL: "https://projectzj.ddns.net"
+  CADDY_HOST: "projectzj.ddns.net"
+  # ACME account contact for Let's Encrypt issuance (non-secret).
+  CADDY_EMAIL: "admin@projectzj.ddns.net"
+
+  # Oracle Cloud NoSQL
+  OCI_NOSQL_REGION: "ap-singapore-1"
+
+  # Oracle Cloud Object Storage (S3-compatible)
+  OBJECT_STORAGE_REGION: "ap-singapore-1"
+  OBJECT_STORAGE_NAMESPACE: "axgvnyyileyb"
+  OBJECT_STORAGE_BUCKET: "viazbastion-media"
+  OBJECT_STORAGE_ENDPOINT: "https://axgvnyyileyb.compat.objectstorage.ap-singapore-1.oraclecloud.com"
+
+  # OCI Email Delivery (SMTP)
+  SMTP_HOST: "smtp.email.ap-singapore-1.oci.oraclecloud.com"
+  SMTP_PORT: "587"
+  SMTP_SECURE: "false"
+  # Must be a sender/domain approved by OCI Email Delivery before mail dispatches.
+  EMAIL_FROM: "noreply@projectzj.ddns.net"
