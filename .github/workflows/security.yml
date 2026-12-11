@@ -185,7 +185,7 @@ jobs:
           fi
 
       - name: Trivy filesystem vulnerability scan
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -198,7 +198,7 @@ jobs:
 
       - name: Trivy Docker and Kubernetes config scan
         if: steps.deploy.outputs.present == 'true'
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: config
           scan-ref: deploy/
