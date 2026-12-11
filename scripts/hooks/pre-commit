@@ -1,0 +1,23 @@
+#!/bin/sh
+# ViazBastion pre-commit guard.
+# Installed by scripts/setup-hooks.ps1. Requires `gitleaks` on PATH.
+set -eu
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed or not on PATH." >&2
+  echo "pre-commit: install it from https://github.com/gitleaks/gitleaks#installing and retry." >&2
+  exit 1
+fi
+
+echo "pre-commit: scanning staged changes for secrets..."
+gitleaks protect --staged --verbose --redact
+
+if [ -f "src/frontend/package.json" ]; then
+  staged_frontend_files="$(git diff --cached --name-only --diff-filter=ACMR |
+    grep -E '^src/frontend/.*\.(ts|tsx|js|mjs)$' || true)"
+
+  if [ -n "$staged_frontend_files" ]; then
+    echo "pre-commit: running frontend ESLint security checks..."
+    npm --prefix src/frontend run lint
+  fi
+fi

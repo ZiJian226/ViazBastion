@@ -1,0 +1,33 @@
+# ViazBastion ignore rules
+# Keep tracked: docs/ (source of truth), deploy/, src/
+
+# Local-only agent protocol (kept out of Git by request)
+AGENTS.md
+
+# Local-only cross-agent lore & handover state (never commit raw lore/credentials)
+/.ai/
+
+# Environment & secrets (reference via .env.example / Kubernetes Secrets only)
+.env
+.env.*
+!.env.example
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+*.local
+
+# C++ / backend build artifacts
+build/
+cmake-build-*/
+*.o
+*.obj
+*.exe
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

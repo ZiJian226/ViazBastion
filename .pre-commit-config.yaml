@@ -1,0 +1,22 @@
+# ViazBastion pre-commit security configuration.
+# Install once:  pip install pre-commit && pre-commit install
+# Run on demand: pre-commit run --all-files
+# Complements (does not replace) the gitleaks guard in scripts/hooks/pre-commit.
+repos:
+  # 1. Block accidental secrets, OCI keys, S3 tokens, and passwords.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks
+
+  # 2. Prevent huge raw PNGs/binaries (e.g. from .ai/lore/art-ref/) and
+  #    malformed/secret-bearing files from entering Git.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: detect-private-key
+      - id: check-yaml
+        args: ["--allow-multiple-documents"]
+      - id: check-json
