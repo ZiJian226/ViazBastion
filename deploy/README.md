@@ -28,11 +28,19 @@ kubectl -n viazbastion create secret generic viazbastion-secrets \
   --from-literal=GOOGLE_CLIENT_ID='<google-client-id>' \
   --from-literal=GOOGLE_CLIENT_SECRET='<google-client-secret>' \
   --from-literal=SMTP_USER='<oci-smtp-user>' \
-  --from-literal=SMTP_PASSWORD='<oci-smtp-password>'
+  --from-literal=SMTP_PASSWORD='<oci-smtp-password>' \
+  --from-literal=JWT_SECRET="$(openssl rand -hex 32)" \
+  --from-literal=OWNER_SEED_PASSWORD='<strong-owner-password>'
 kubectl apply -f deploy/k8s/backend-deployment.yaml
 kubectl apply -f deploy/k8s/frontend-deployment.yaml
 kubectl apply -f deploy/k8s/caddy-ingress.yaml
 ```
+
+Non-secret SPEC §3 vars (`APP_URL`, `CADDY_*`, NoSQL/Storage/SMTP config, `GOOGLE_REDIRECT_URI`,
+`JWT_ISSUER`, `JWT_ACCESS_TTL`, `OWNER_SEED_EMAIL`) live in `configmap.yaml`. Secrets
+(`JWT_SECRET`, `OWNER_SEED_PASSWORD`, OAuth client secret, SMTP password, S3 secret key,
+NoSQL compartment OCID) live only in the `viazbastion-secrets` Secret. The backend Deployment
+pulls both via `envFrom` (`configMapRef: viazbastion-config` + `secretRef: viazbastion-secrets`).
 
 Prerequisites: the K3s bundled Traefik service must not claim ports 80/443
 (disable it or leave this Service as the only LoadBalancer), and the VM firewall
