@@ -1,0 +1,90 @@
+name: CodeQL
+
+# Semantic SAST for the TypeScript frontend and the C++20 Drogon backend.
+# Complements Semgrep/cppcheck with deeper dataflow analysis.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly re-scan so new CodeQL queries run against unchanged code.
+    - cron: "27 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write # required to upload CodeQL results
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: javascript-typescript
+            build-mode: none
+          - language: c-cpp
+            build-mode: manual
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Only the C++ job needs a toolchain + Drogon; skipped for JS/TS.
+      - name: Detect C++ sources
+        id: detect
+        if: matrix.language == 'c-cpp'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if find src/backend -type f \( -name '*.cc' -o -name '*.cpp' -o -name '*.cxx' -o -name '*.h' -o -name '*.hpp' -o -name '*.hxx' \) -print -quit 2>/dev/null | grep -q .; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=CodeQL C++ skipped::src/backend/ has no C++ sources yet."
+          fi
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      # Mirror deploy/docker/backend.Dockerfile so CodeQL traces a real build.
+      - name: Build backend for CodeQL
+        if: matrix.language == 'c-cpp' && steps.detect.outputs.present == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          DROGON_VERSION=v1.9.11
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential cmake git ca-certificates \
+            libjsoncpp-dev libssl-dev uuid-dev zlib1g-dev libc-ares-dev libbrotli-dev
+          git clone --depth 1 --branch "${DROGON_VERSION}" \
+            --recurse-submodules --shallow-submodules \
+            https://github.com/drogonframework/drogon.git /tmp/drogon
+          cmake -S /tmp/drogon -B /tmp/drogon/build \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DBUILD_CTL=OFF -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF \
+            -DBUILD_MYSQL=OFF -DBUILD_POSTGRESQL=OFF -DBUILD_REDIS=OFF \
+            -DBUILD_SQLITE=OFF -DBUILD_YAML_CONFIG=OFF
+          sudo cmake --build /tmp/drogon/build --parallel "$(nproc)" --target install
+          cmake -S src/backend -B src/backend/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build src/backend/build --parallel "$(nproc)"
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{ matrix.language }}"
