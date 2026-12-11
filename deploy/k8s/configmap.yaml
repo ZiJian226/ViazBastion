@@ -1,5 +1,5 @@
 # Non-secret runtime configuration shared by the backend and the Caddy ingress
-# (SPEC §3). Credentials and OAuth/SMTP passwords belong in the Secret instead.
+# (SPEC §3). Credentials and OAuth/SMTP/JWT/bootstrap secrets belong in the Secret instead.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -24,9 +24,17 @@ data:
   OBJECT_STORAGE_BUCKET: "viazbastion-media"
   OBJECT_STORAGE_ENDPOINT: "https://axgvnyyileyb.compat.objectstorage.ap-singapore-1.oraclecloud.com"
 
-  # OCI Email Delivery (SMTP)
+  # Google OAuth 2.0 (redirect URI must be listed in the OAuth client's Authorized redirect URIs)
+  GOOGLE_REDIRECT_URI: "https://viazbastion.ddns.net/api/auth/login/google"
+
+  # OCI Email Delivery (SMTP). Host is regional: smtp.email.<region>.oci.oraclecloud.com
   SMTP_HOST: "smtp.email.ap-singapore-1.oci.oraclecloud.com"
   SMTP_PORT: "587"
   SMTP_SECURE: "false"
   # Must be a sender/domain approved by OCI Email Delivery before mail dispatches.
   EMAIL_FROM: "noreply@viazbastion.ddns.net"
+
+  # Auth & bootstrap (non-secret). JWT signing key and seed password are in the Secret.
+  JWT_ISSUER: "viazbastion"
+  JWT_ACCESS_TTL: "3600"
+  OWNER_SEED_EMAIL: "owner@viazbastion.ddns.net"
