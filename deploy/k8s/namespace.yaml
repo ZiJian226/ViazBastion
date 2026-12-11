@@ -1,0 +1,16 @@
+# ViazBastion namespace. Restricted Pod Security Standards are enforced: every
+# workload must be non-root, drop ALL capabilities, disable privilege escalation
+# and use the RuntimeDefault seccomp profile (see the deployment manifests).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: viazbastion
+  labels:
+    app.kubernetes.io/name: viazbastion
+    app.kubernetes.io/part-of: viazbastion
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: latest
