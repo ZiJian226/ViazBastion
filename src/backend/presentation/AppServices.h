@@ -2,6 +2,10 @@
 
 #include <memory>
 
+#include "domain/ports/ICommissionRepository.h"
+#include "domain/ports/IMemberRepository.h"
+#include "domain/ports/IObjectStorageGateway.h"
+#include "domain/ports/ISiteSettingsRepository.h"
 #include "domain/ports/IUserRepository.h"
 #include "domain/usecases/ApproveStaffRegistration.h"
 #include "domain/usecases/ModerateArtwork.h"
@@ -24,10 +28,18 @@ public:
         return services;
     }
 
+    // Use cases
     std::shared_ptr<domain::ApproveStaffRegistration> approveStaff;
     std::shared_ptr<domain::SubmitFanArt> submitFanArt;
     std::shared_ptr<domain::ModerateArtwork> moderateArtwork;
+
+    // Ports (resolved to concrete adapters in main())
     std::shared_ptr<domain::IUserRepository> userRepo;
+    std::shared_ptr<domain::IMemberRepository> memberRepo;
+    std::shared_ptr<domain::ICommissionRepository> commissionRepo;
+    std::shared_ptr<domain::IArtworkRepository> artworkRepo;
+    std::shared_ptr<domain::ISiteSettingsRepository> settingsRepo;
+    std::shared_ptr<domain::IObjectStorageGateway> storage;
 
 private:
     AppServices() = default;

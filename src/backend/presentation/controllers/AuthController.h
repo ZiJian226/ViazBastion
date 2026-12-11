@@ -2,7 +2,9 @@
 
 #include <drogon/HttpController.h>
 #include <memory>
+#include <string>
 
+#include "util/JwtUtil.h"
 #include "domain/usecases/ApproveStaffRegistration.h"
 
 namespace presentation {
@@ -34,6 +36,12 @@ public:
     void approveStaffAccount(const drogon::HttpRequestPtr &req,
                              std::function<void(const drogon::HttpResponsePtr &)> &&callback,
                              std::string userId);
+
+    // Generate a session JWT cookie response for an active user
+    static drogon::HttpResponsePtr sessionResponse(const util::JwtPayload &payload,
+                                                   const std::string &secret,
+                                                   const std::string &issuer,
+                                                   int ttlSeconds);
 };
 
 }  // namespace presentation
