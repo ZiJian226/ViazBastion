@@ -2,7 +2,7 @@
 
 Target: Oracle Cloud Always Free VM running K3s (ARCHITECTURE §1), Docker images
 built from the repository root, Caddy ingress with automatic Let's Encrypt TLS
-for `projectzj.ddns.net`.
+for `viazbastion.ddns.net`.
 
 ## Images
 
@@ -37,7 +37,7 @@ kubectl apply -f deploy/k8s/caddy-ingress.yaml
 Prerequisites: the K3s bundled Traefik service must not claim ports 80/443
 (disable it or leave this Service as the only LoadBalancer), and the VM firewall
 / OCI security list must allow TCP 80 and 443 while No-IP DDNS points
-`projectzj.ddns.net` at the public IP.
+`viazbastion.ddns.net` at the public IP.
 
 ## Verification
 
@@ -45,7 +45,7 @@ Prerequisites: the K3s bundled Traefik service must not claim ports 80/443
 kubectl apply --dry-run=client -f deploy/k8s/
 trivy config deploy/
 kubectl -n viazbastion get pods,svc
-curl -fsS https://projectzj.ddns.net/api/health
+curl -fsS https://viazbastion.ddns.net/api/health
 ```
 
 Probes: backend readiness/liveness hit `GET /api/health`; frontend and Caddy

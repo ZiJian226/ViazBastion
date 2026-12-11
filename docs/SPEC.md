@@ -22,7 +22,7 @@
 - **Frontend Stack:** Decoupled SPA (**TypeScript + Vite + Tailwind CSS + AnimeJS**) served as static assets or via reverse proxy, consuming JSON from the Drogon C++ backend.
 - **Animation Engine:** **AnimeJS** (driving the initial ZZZ-style staggered panel intro and global Persona 5-style cut-in page transitions).
 - **Containerization & Orchestration:** **Docker + Kubernetes (K3s / lightweight K8s)** on **Oracle Cloud Always Free VM** for high-resilience container orchestration.
-- **Reverse Proxy & TLS:** **Caddy** configured with **No-IP Free Dynamic DNS** (`projectzj.ddns.net`) and automated Let's Encrypt HTTPS.
+- **Reverse Proxy & TLS:** **Caddy** configured with **No-IP Free Dynamic DNS** (`viazbastion.ddns.net`) and automated Let's Encrypt HTTPS.
 - **Database:** **Oracle Cloud NoSQL Database** (Always Free tier) for document/table storage of users, profiles, commission showcases, and fan-art metadata.
 - **Object Storage:** **Oracle Cloud Object Storage (S3-Compatible API)** in `ap-singapore-1` for VTuber model references, character cut-in assets, and approved fan-art.
 - **Email / Notifications:** **Oracle Cloud Infrastructure (OCI) SMTP** (`oraclecloud.com`) for account approval and password reset emails.
@@ -36,8 +36,8 @@ _(Populate actual credentials in gitignored `.env` / Kubernetes Secrets—never 
 
 ```env
 # App & Reverse Proxy
-APP_URL=https://projectzj.ddns.net
-CADDY_HOST=projectzj.ddns.net
+APP_URL=https://viazbastion.ddns.net
+CADDY_HOST=viazbastion.ddns.net
 CADDY_EMAIL=makotoazusa226@gmail.com
 
 # Oracle Cloud NoSQL
@@ -56,7 +56,7 @@ OBJECT_STORAGE_SECRET_ACCESS_KEY=<secret-access-key>
 # Google OAuth 2.0
 GOOGLE_CLIENT_ID=<google-client-id>
 GOOGLE_CLIENT_SECRET=<google-client-secret>
-GOOGLE_REDIRECT_URI=https://projectzj.ddns.net/api/auth/login/google
+GOOGLE_REDIRECT_URI=https://viazbastion.ddns.net/api/auth/login/google
 
 # OCI SMTP Email Delivery (host is regional: smtp.email.<region>.oci.oraclecloud.com)
 SMTP_HOST=smtp.email.ap-singapore-1.oci.oraclecloud.com
