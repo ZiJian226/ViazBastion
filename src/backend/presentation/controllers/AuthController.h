@@ -2,8 +2,11 @@
 
 #include <drogon/HttpController.h>
 #include <memory>
+#include <string>
 
+#include "util/JwtUtil.h"
 #include "domain/usecases/ApproveStaffRegistration.h"
+#include "presentation/filters/OwnerOnlyFilter.h"
 
 namespace presentation {
 
@@ -24,6 +27,7 @@ public:
                   drogon::Post);
     ADD_METHOD_TO(AuthController::approveStaffAccount,
                   "/api/admin/registrations/{1}",
+                  "presentation::OwnerOnlyFilter",
                   drogon::Patch);
     METHOD_LIST_END
 
@@ -34,6 +38,12 @@ public:
     void approveStaffAccount(const drogon::HttpRequestPtr &req,
                              std::function<void(const drogon::HttpResponsePtr &)> &&callback,
                              std::string userId);
+
+    // Generate a session JWT cookie response for an active user
+    static drogon::HttpResponsePtr sessionResponse(const util::JwtPayload &payload,
+                                                   const std::string &secret,
+                                                   const std::string &issuer,
+                                                   int ttlSeconds);
 };
 
 }  // namespace presentation

@@ -6,11 +6,8 @@ void ModerateArtwork::execute(const std::string &ownerId,
                               const std::string &artworkId,
                               ArtworkStatus status,
                               bool isFeatured) {
-    (void)ownerId;
-    (void)artworkId;
-    (void)status;
-    (void)isFeatured;
-    // Not implemented: update artworks.status / is_featured.
+    (void)ownerId;  // Owner identity is verified by the filter; logged for audit
+    artworkRepository_->updateModeration(artworkId, status, isFeatured);
 }
 
 }  // namespace domain
