@@ -195,6 +195,86 @@ void AuthController::registerStaff(
         R"({"status":"pending","message":"registration submitted; awaiting owner approval","userId":")" +
         user->userId + R"("})"));
 }
+void AuthController::loginWithPassword(
+    const drogon::HttpRequestPtr &req,
+    std::function<void(const drogon::HttpResponsePtr &)> &&callback) {
+    // FR-1.2: Email/password login. Reuses the extractField pattern from
+    // registerStaff. Validates credentials, enforces FR-1.3 approval gate.
+    const std::string secret = getEnvOrDefault("JWT_SECRET", "");
+    const std::string issuer = getEnvOrDefault("JWT_ISSUER", "viazbastion");
+    const int ttl = std::atoi(
+        getEnvOrDefault("JWT_ACCESS_TTL", "3600").c_str());
+
+    std::string body;
+    if (req->body().length() > 0)
+        body = req->body();
+
+    auto extractField = [&](const std::string &key) -> std::string {
+        std::string search = "\"" + key + "\"";
+        size_t pos = body.find(search);
+        if (pos == std::string::npos) return "";
+        size_t colon = body.find(':', pos + search.size());
+        if (colon == std::string::npos) return "";
+        size_t vs = body.find('"', colon + 1);
+        if (vs == std::string::npos) return "";
+        size_t ve = body.find('"', vs + 1);
+        if (ve == std::string::npos) return "";
+        return body.substr(vs + 1, ve - vs - 1);
+    };
+
+    std::string email = util::sanitizeText(extractField("email"));
+    std::string password = extractField("password");
+
+    if (email.empty() || password.empty()) {
+        callback(jsonResponse(400,
+                              R"({"error":"email and password required"})"));
+        return;
+    }
+
+    auto &services = AppServices::instance();
+    auto user = services.userRepo->findByEmail(email);
+    if (!user) {
+        // Do NOT reveal whether the email exists (security best practice)
+        callback(jsonResponse(401,
+                              R"({"error":"invalid credentials"})"));
+        return;
+    }
+
+    // Google-only account (no passwordHash) cannot log in with password
+    if (user->passwordHash.empty()) {
+        callback(jsonResponse(401,
+                              R"({"error":"invalid credentials"})"));
+        return;
+    }
+
+    // Verify password hash
+    if (!util::PasswordHasher::verify(password, user->passwordHash)) {
+        callback(jsonResponse(401,
+                              R"({"error":"invalid credentials"})"));
+        return;
+    }
+
+    // Enforce FR-1.3: only ACTIVE users can log in
+    if (user->status != domain::AccountStatus::ACTIVE) {
+        callback(jsonResponse(403,
+                              R"({"error":"account not active"})"));
+        return;
+    }
+
+    // Build JWT payload and return session response (same helper as loginWithGoogle)
+    util::JwtPayload jwtPayload;
+    jwtPayload.sub = user->userId;
+    jwtPayload.role =
+        (user->role == domain::AccountRole::OWNER) ? "OWNER" : "STAFF";
+    jwtPayload.status =
+        (user->status == domain::AccountStatus::ACTIVE) ? "ACTIVE"
+            : (user->status == domain::AccountStatus::SUSPENDED) ? "SUSPENDED"
+                : "PENDING";
+    jwtPayload.email = user->email;
+    jwtPayload.iss = issuer;
+
+    callback(sessionResponse(jwtPayload, secret, issuer, ttl));
+}
 
 void AuthController::approveStaffAccount(
     const drogon::HttpRequestPtr &req,

@@ -25,6 +25,8 @@ public:
     ADD_METHOD_TO(AuthController::registerStaff,
                   "/api/auth/register/staff",
                   drogon::Post);
+    ADD_METHOD_TO(AuthController::loginWithPassword,
+                  "/api/auth/login", drogon::Post);
     ADD_METHOD_TO(AuthController::approveStaffAccount,
                   "/api/admin/registrations/{1}",
                   "presentation::OwnerOnlyFilter",
@@ -33,6 +35,8 @@ public:
 
     void loginWithGoogle(const drogon::HttpRequestPtr &req,
                          std::function<void(const drogon::HttpResponsePtr &)> &&callback);
+    void loginWithPassword(const drogon::HttpRequestPtr &req,
+                           std::function<void(const drogon::HttpResponsePtr &)> &&callback);
     void registerStaff(const drogon::HttpRequestPtr &req,
                        std::function<void(const drogon::HttpResponsePtr &)> &&callback);
     void approveStaffAccount(const drogon::HttpRequestPtr &req,
