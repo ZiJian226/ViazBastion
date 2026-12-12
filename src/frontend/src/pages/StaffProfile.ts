@@ -9,6 +9,7 @@ async function mountStaffProfile(
 ): Promise<void> {
   const body = root.querySelector<HTMLElement>('[data-profile-body]');
   const social = root.querySelector<HTMLElement>('[data-profile-social]');
+  const meta = root.querySelector<HTMLElement>('[data-profile-meta]');
   try {
     const member = await getMember(slug);
     const title = root.querySelector<HTMLElement>('[data-profile-title]');
@@ -29,7 +30,6 @@ async function mountStaffProfile(
         social.textContent = 'No social links yet.';
       }
     }
-    const meta = root.querySelector<HTMLElement>('[data-profile-meta]');
     if (meta !== null) {
       meta.textContent = `${member.organizationRole} - ${member.specialty}`;
     }

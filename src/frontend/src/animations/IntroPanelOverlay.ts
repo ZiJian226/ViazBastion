@@ -39,7 +39,7 @@ export function createIntroPanelOverlay(): IntroPanelOverlay {
   const panelClasses = [
     'vb-intro-panel bg-vb-accent',
     'vb-intro-panel-alt bg-vb-surface-2',
-    'vb-intro-panel bg-vb-accent-strong',
+    'vb-intro-panel-right bg-vb-accent-strong',
   ];
   for (const panelClass of panelClasses) {
     const panel = h('div', `${panelClass} absolute inset-y-0 w-1/3 border-x-4 border-black`);

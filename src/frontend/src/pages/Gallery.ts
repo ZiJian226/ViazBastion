@@ -1,4 +1,6 @@
-import { listGallery, submitFanArt } from '../services/api.ts';
+import { ApiError, listGallery, submitFanArt } from '../services/api.ts';
+import { isValidTiktokUrl } from '../services/tiktok.ts';
+import { readFanArtFile } from '../services/file.ts';
 import { h } from '../components/dom.ts';
 import type { PageModule } from './page.ts';
 
@@ -8,20 +10,26 @@ async function mountGallery(root: HTMLElement): Promise<void> {
     try {
       const artworks = await listGallery();
       grid.replaceChildren();
-      for (const artwork of artworks.filter((item) => item.status === 'APPROVED')) {
+      for (const artwork of artworks) {
+        const isFeatured = artwork.isFeatured;
         const card = h(
           'article',
-          'rounded border border-vb-border bg-vb-surface p-4',
+          isFeatured
+            ? 'rounded border-2 border-vb-accent bg-vb-surface p-4'
+            : 'rounded border border-vb-border bg-vb-surface p-4',
         );
         card.append(
           h('h3', 'font-bold', artwork.title),
           h('p', 'mt-1 text-sm text-vb-muted', `by ${artwork.artistName}`),
           h(
             'p',
-            'mt-1 text-xs uppercase text-vb-muted',
-            artwork.isFeatured ? 'Featured - Fan art' : 'Fan art',
+            'mt-1 text-xs uppercase',
+            artwork.category === 'MODEL_REF' ? 'Model reference' : 'Fan art',
           ),
         );
+        if (isFeatured) {
+          card.append(h('p', 'mt-2 text-xs font-bold uppercase tracking-wide text-vb-accent', 'Featured'));
+        }
         grid.append(card);
       }
       if (grid.childElementCount === 0) {
@@ -36,36 +44,52 @@ async function mountGallery(root: HTMLElement): Promise<void> {
 
   const form = root.querySelector<HTMLFormElement>('[data-fanart-form]');
   const status = root.querySelector<HTMLElement>('[data-fanart-status]');
-  form?.addEventListener('submit', (event) => {
+  if (form === null || status === null) {
+    return;
+  }
+  form.addEventListener('submit', (event) => {
     event.preventDefault();
     void (async () => {
-      if (status === null) {
-        return;
-      }
       const titleInput = form.querySelector<HTMLInputElement>('input[name="title"]');
       const artistInput =
         form.querySelector<HTMLInputElement>('input[name="artistName"]');
-      const title = titleInput?.value.trim() ?? '';
-      const artistName = artistInput?.value.trim() ?? '';
+      const socialInput = form.querySelector<HTMLInputElement>('input[name="artistSocialUrl"]');
+      const fileInput = form.querySelector<HTMLInputElement>('input[name="artworkFile"]');
+      const title = (titleInput?.value ?? '').trim();
+      const artistName = (artistInput?.value ?? '').trim();
+      const artistSocialUrl = (socialInput?.value ?? '').trim();
       if (title === '' || artistName === '') {
         status.textContent = 'Title and artist name are required.';
         return;
       }
+      if (artistSocialUrl !== '' && !isValidTiktokUrl(artistSocialUrl)) {
+        status.textContent = 'Artist social link must be a valid TikTok URL.';
+        return;
+      }
+      const file = fileInput?.files?.[0] ?? null;
+      if (file === null) {
+        status.textContent = 'Please choose an artwork file.';
+        return;
+      }
       try {
-        // TODO(upload): attach the selected file; the backend validates
-        // magic bytes + size, then issues an Object Storage presigned URL.
-        await submitFanArt({
+        const { imageData, mimeType } = await readFanArtFile(file);
+        const response = await submitFanArt({
           title,
           artistName,
-          artistSocialUrl: '',
-          category: 'FAN_ART',
+          artistSocialUrl,
+          imageData,
+          mimeType,
         });
         status.textContent =
-          'Submitted. Fan art stays hidden until the Owner approves it.';
+          `Submitted. ${response.message !== '' ? response.message : 'fan art submitted'}. Your artwork is PENDING moderation; it stays hidden until the Owner approves it.`;
         form.reset();
-      } catch {
-        status.textContent =
-          'Submission failed (API offline or rejected). Try again later.';
+      } catch (error) {
+        if (error instanceof ApiError) {
+          status.textContent = `Submission failed: ${error.message}`;
+        } else {
+          status.textContent =
+            'Submission failed (API offline or rejected). Try again later.';
+        }
       }
     })();
   });
@@ -105,6 +129,12 @@ export const galleryPage: PageModule = {
     artistInput.name = 'artistName';
     artistInput.placeholder = 'Artist name';
     artistInput.required = true;
+    const socialInput = h(
+      'input',
+      'w-full rounded border border-vb-border bg-vb-surface px-3 py-2',
+    );
+    socialInput.name = 'artistSocialUrl';
+    socialInput.placeholder = 'Artist TikTok link (optional)';
     const fileInput = h('input', 'block text-sm text-vb-muted');
     fileInput.type = 'file';
     fileInput.name = 'artworkFile';
@@ -117,7 +147,7 @@ export const galleryPage: PageModule = {
     submit.type = 'submit';
     const status = h('p', 'text-sm text-vb-muted', '');
     status.setAttribute('data-fanart-status', '');
-    form.append(titleInput, artistInput, fileInput, submit, status);
+    form.append(titleInput, artistInput, socialInput, fileInput, submit, status);
     section.append(form);
     return section;
   },

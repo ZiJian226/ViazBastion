@@ -1,4 +1,4 @@
-import { registerStaff } from '../services/api.ts';
+import { ApiError, registerStaff } from '../services/api.ts';
 import { h } from '../components/dom.ts';
 import type { PageModule } from './page.ts';
 
@@ -55,9 +55,13 @@ export const registerPage: PageModule = {
           status.textContent =
             'Registration received. Awaiting Owner approval before you can log in.';
           form.reset();
-        } catch {
-          status.textContent =
-            'Registration failed (API offline or rejected). Try again later.';
+        } catch (error) {
+          if (error instanceof ApiError) {
+            status.textContent = `Registration failed: ${error.message}`;
+          } else {
+            status.textContent =
+              'Registration failed (API offline or rejected). Try again later.';
+          }
         }
       })();
     });

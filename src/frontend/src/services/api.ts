@@ -1,7 +1,7 @@
 /**
  * Typed REST client for the Drogon backend (`/api/*`).
  *
- * Routes match the scaffolded C++ controllers in `src/backend/presentation/controllers/`:
+ * Response shapes match the C++ controllers in `src/backend/presentation/controllers/`:
  *   GET   /api/health
  *   GET   /api/roster                          GET /api/roster/{slug}
  *   PUT   /api/roster/me                       PUT /api/admin/roster/{slug}
@@ -9,7 +9,8 @@
  *   PATCH /api/admin/gallery/{artworkId}
  *   GET   /api/commissions                     PUT /api/commissions/{commissionId}
  *   GET   /api/settings                        PUT /api/settings
- *   POST  /api/auth/login/google               POST /api/auth/register/staff
+ *   POST  /api/auth/login/google               POST /api/auth/login (email)
+ *   POST  /api/auth/register/staff
  *   PATCH /api/admin/registrations/{userId}
  *
  * DTO field names follow SPEC.md SS6 (camelCase). Only generic role
@@ -29,17 +30,18 @@ export interface HealthStatus {
   status: string;
 }
 
-export interface MemberProfile {
+export interface MemberSummary {
   slug: string;
   displayName: string;
-  organizationRole: OrganizationRole;
   specialty: Specialty;
-  tiktokUrl: string;
+  organizationRole: OrganizationRole;
+}
+
+export interface MemberProfile extends MemberSummary {
   bio: string;
+  tiktokUrl: string;
   avatarKey: string;
-  cutInEyesKey: string;
   themeAccentHex: string;
-  displayOrder: number;
 }
 
 export interface Commission {
@@ -49,7 +51,6 @@ export interface Commission {
   isOpen: boolean;
   description: string;
   showcaseTiktokUrls: string[];
-  updatedAt: string;
 }
 
 export interface Artwork {
@@ -59,21 +60,23 @@ export interface Artwork {
   artistName: string;
   artistSocialUrl: string;
   storageKey: string;
-  status: ArtworkStatus;
   isFeatured: boolean;
-  createdAt: string;
 }
 
 export interface SiteSettings {
   settingId: string;
   liveStatus: LiveStatus;
   featuredTiktokUrls: string[];
-  announcementBanner: string;
-  updatedAt: string;
+  announcementBanner?: string;
 }
 
 export interface GoogleLoginRequest {
-  idToken: string;
+  id_token: string;
+}
+
+export interface LoginEmailRequest {
+  email: string;
+  password: string;
 }
 
 export interface RegisterStaffRequest {
@@ -90,21 +93,31 @@ export interface SubmitFanArtRequest {
   title: string;
   artistName: string;
   artistSocialUrl: string;
-  category: ArtworkCategory;
+  imageData: string;
+  mimeType: string;
 }
 
-/** TODO(backend): confirm moderation payload field names with GalleryController. */
+export interface FanArtSubmitResponse {
+  status: string;
+  message: string;
+}
+
 export interface ModerationRequest {
   status: ArtworkStatus;
   isFeatured: boolean;
+}
+
+export interface ModerationResponse {
+  status: string;
+  artworkId: string;
 }
 
 export class ApiError extends Error {
   readonly status: number;
   readonly path: string;
 
-  constructor(status: number, path: string) {
-    super(`API request failed: ${String(status)} ${path}`);
+  constructor(status: number, path: string, message?: string) {
+    super(message ?? `API request failed: ${String(status)} ${path}`);
     this.name = 'ApiError';
     this.status = status;
     this.path = path;
@@ -114,6 +127,22 @@ export class ApiError extends Error {
 async function parseJson(response: Response): Promise<unknown> {
   const value: unknown = await response.json();
   return value;
+}
+
+async function extractApiErrorMessage(response: Response): Promise<string | undefined> {
+  try {
+    const data: unknown = await response.json();
+    if (typeof data === 'object' && data !== null) {
+      const record = data as Record<string, unknown>;
+      const error = record.error;
+      if (typeof error === 'string') {
+        return error;
+      }
+    }
+  } catch {
+    // Non-JSON error body: fall through with no server message.
+  }
+  return undefined;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -127,7 +156,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     headers,
   });
   if (!response.ok) {
-    throw new ApiError(response.status, path);
+    const message = await extractApiErrorMessage(response);
+    throw new ApiError(response.status, path, message);
   }
   const data = await parseJson(response);
   return data as T;
@@ -141,8 +171,8 @@ export function getHealth(): Promise<HealthStatus> {
   return request<HealthStatus>('/api/health');
 }
 
-export function getRoster(): Promise<MemberProfile[]> {
-  return request<MemberProfile[]>('/api/roster');
+export function getRoster(): Promise<MemberSummary[]> {
+  return request<MemberSummary[]>('/api/roster');
 }
 
 export function getMember(slug: string): Promise<MemberProfile> {
@@ -170,13 +200,8 @@ export function listGallery(): Promise<Artwork[]> {
   return request<Artwork[]>('/api/gallery');
 }
 
-/**
- * Fan-art submission. The backend validates the uploaded file's magic
- * bytes and size before issuing any presigned URL; this JSON stub is
- * replaced by the file upload flow (see Gallery page TODO).
- */
-export function submitFanArt(submission: SubmitFanArtRequest): Promise<Artwork> {
-  return request<Artwork>('/api/gallery/submit', {
+export function submitFanArt(submission: SubmitFanArtRequest): Promise<FanArtSubmitResponse> {
+  return request<FanArtSubmitResponse>('/api/gallery/submit', {
     method: 'POST',
     ...jsonBody(submission),
   });
@@ -185,8 +210,8 @@ export function submitFanArt(submission: SubmitFanArtRequest): Promise<Artwork> 
 export function moderateArtwork(
   artworkId: string,
   moderation: ModerationRequest,
-): Promise<Artwork> {
-  return request<Artwork>(`/api/admin/gallery/${encodeURIComponent(artworkId)}`, {
+): Promise<ModerationResponse> {
+  return request<ModerationResponse>(`/api/admin/gallery/${encodeURIComponent(artworkId)}`, {
     method: 'PATCH',
     ...jsonBody(moderation),
   });
@@ -224,6 +249,13 @@ export function loginWithGoogle(body: GoogleLoginRequest): Promise<unknown> {
   });
 }
 
+export function loginWithPassword(body: LoginEmailRequest): Promise<unknown> {
+  return request<unknown>('/api/auth/login', {
+    method: 'POST',
+    ...jsonBody(body),
+  });
+}
+
 export function registerStaff(body: RegisterStaffRequest): Promise<unknown> {
   return request<unknown>('/api/auth/register/staff', {
     method: 'POST',
@@ -239,4 +271,19 @@ export function approveStaffRegistration(
     method: 'PATCH',
     ...jsonBody(approval),
   });
+}
+
+/**
+ * Real session check: `PUT /api/roster/me` requires an authenticated
+ * (ACTIVE Staff or Owner) session cookie. Without one the backend
+ * rejects the request with 401, so a resolved promise means a session
+ * exists.
+ */
+export async function checkSession(): Promise<boolean> {
+  try {
+    await updateOwnProfile({});
+    return true;
+  } catch {
+    return false;
+  }
 }
