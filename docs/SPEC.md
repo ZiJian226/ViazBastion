@@ -42,7 +42,14 @@ CADDY_EMAIL=makotoazusa226@gmail.com
 
 # Oracle Cloud NoSQL
 OCI_NOSQL_REGION=ap-singapore-1
+OCI_NOSQL_ENDPOINT=                      # optional; derived from region if blank
 OCI_NOSQL_COMPARTMENT_ID=<compartment-ocid>
+# OCI API-key signing (RSA-SHA256) for NoSQL Data Plane REST calls.
+# Generate under Identity > your user > API Keys. Blank = datasource offline mode.
+OCI_TENANCY_ID=<tenancy-ocid>
+OCI_USER_ID=<user-ocid>
+OCI_KEY_FINGERPRINT=<api-key-fingerprint>
+OCI_PRIVATE_KEY_PEM=<pem-private-key-contents>
 
 # Oracle Object Storage (S3-Compatible)
 OBJECT_STORAGE_REGION=ap-singapore-1
