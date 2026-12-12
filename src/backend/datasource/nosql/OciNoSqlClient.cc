@@ -4,6 +4,7 @@
 #include <ctime>
 #include <sstream>
 #include <iomanip>
+#include <vector>
 #include <openssl/evp.h>
 #include <openssl/pem.h>
 #include <openssl/rsa.h>
@@ -13,10 +14,16 @@
 #include <openssl/buffer.h>
 
 #include <drogon/HttpTypes.h>
+#include <drogon/utils/Utilities.h>
 
 namespace datasource {
 
 namespace {
+
+// Forward declarations (definitions live at the bottom of this anon namespace).
+std::string rsaSha256Sign(const std::string &pemPrivateKey,
+                          const std::string &data);
+std::string httpDate();
 
 std::string envOrDefault(const char *name, const char *fallback = "") {
     if (const char *v = std::getenv(name))
@@ -51,6 +58,8 @@ std::string sha256Hex(const std::string &data) {
     return oss.str();
 }
 
+}  // anonymous namespace
+
 bool OciNoSqlClient::deleteRow(const std::string &tableName,
                                const std::string &key) {
     if (!configured_)
@@ -75,8 +84,8 @@ bool OciNoSqlClient::deleteRow(const std::string &tableName,
     req->addHeader("date", date);
     req->addHeader("authorization", authHeader);
 
-    auto resp = httpClient_->sendRequest(req);
-    return resp && resp->statusCode() == drogon::k200OK;
+    auto [result, resp] = httpClient_->sendRequest(req);
+    return result == drogon::ReqResult::Ok && resp && resp->getStatusCode() == drogon::k200OK;
 }
 
 std::string OciNoSqlClient::queryRows(const std::string &tableName,
@@ -110,9 +119,9 @@ std::string OciNoSqlClient::queryRows(const std::string &tableName,
     req->addHeader("authorization", authHeader);
     req->setBody(jsonPayload);
 
-    auto resp = httpClient_->sendRequest(req);
-    if (resp && resp->statusCode() == drogon::k200OK)
-        return resp->body();
+    auto [result, resp] = httpClient_->sendRequest(req);
+    if (result == drogon::ReqResult::Ok && resp && resp->getStatusCode() == drogon::k200OK)
+        return std::string(resp->getBody());
     return "";
 }
 
@@ -147,8 +156,8 @@ bool OciNoSqlClient::updateRow(const std::string &tableName,
     req->addHeader("authorization", authHeader);
     req->setBody(jsonPayload);
 
-    auto resp = httpClient_->sendRequest(req);
-    return resp && resp->statusCode() == drogon::k200OK;
+    auto [result, resp] = httpClient_->sendRequest(req);
+    return result == drogon::ReqResult::Ok && resp && resp->getStatusCode() == drogon::k200OK;
 }
 
 std::string OciNoSqlClient::getRow(const std::string &tableName,
@@ -170,15 +179,14 @@ std::string OciNoSqlClient::getRow(const std::string &tableName,
 
     auto req = drogon::HttpRequest::newHttpRequest();
     req->setMethod(drogon::Get);
-    req->setPath(path);
-    req->addParameter("key", key);
+    req->setPath(path + "?key=" + drogon::utils::urlEncode(key));
     req->addHeader("host", endpoint_);
     req->addHeader("date", date);
     req->addHeader("authorization", authHeader);
 
-    auto resp = httpClient_->sendRequest(req);
-    if (resp && resp->statusCode() == drogon::k200OK)
-        return resp->body();
+    auto [result, resp] = httpClient_->sendRequest(req);
+    if (result == drogon::ReqResult::Ok && resp && resp->getStatusCode() == drogon::k200OK)
+        return std::string(resp->getBody());
     return "";
 }
 
@@ -212,8 +220,8 @@ bool OciNoSqlClient::insertRow(const std::string &tableName,
     req->addHeader("authorization", authHeader);
     req->setBody(jsonPayload);
 
-    auto resp = httpClient_->sendRequest(req);
-    return resp && resp->statusCode() == drogon::k200OK;
+    auto [result, resp] = httpClient_->sendRequest(req);
+    return result == drogon::ReqResult::Ok && resp && resp->getStatusCode() == drogon::k200OK;
 }
 
 OciNoSqlClient::OciNoSqlClient() = default;
@@ -256,9 +264,7 @@ std::string OciNoSqlClient::buildSignature(const std::string &method,
     return ss.str();
 }
 
-        oss << std::setw(2) << static_cast<int>(b);
-    return oss.str();
-}
+namespace {
 
 std::string rsaSha256Sign(const std::string &pemPrivateKey,
                           const std::string &signingString) {
@@ -292,4 +298,6 @@ std::string httpDate() {
     return buf;
 }
 
-}  // namespace
+}  // anonymous namespace
+
+}  // namespace datasource
