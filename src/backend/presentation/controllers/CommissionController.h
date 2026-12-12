@@ -2,6 +2,8 @@
 
 #include <drogon/HttpController.h>
 
+#include "presentation/filters/AuthenticatedStaffFilter.h"
+
 namespace presentation {
 
 // ARCHITECTURE.md §2: CommissionController
@@ -14,6 +16,7 @@ public:
                   drogon::Get);
     ADD_METHOD_TO(CommissionController::updateCommissionSlot,
                   "/api/commissions/{1}",
+                  "presentation::AuthenticatedStaffFilter",
                   drogon::Put);
     METHOD_LIST_END
 
