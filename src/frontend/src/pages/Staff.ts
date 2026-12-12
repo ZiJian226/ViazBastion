@@ -10,14 +10,18 @@ async function mountStaff(root: HTMLElement): Promise<void> {
   try {
     const roster = await getRoster();
     grid.replaceChildren();
-    const sorted = [...roster].sort((a, b) => a.displayOrder - b.displayOrder);
+    const sorted = [...roster].sort((a, b) => a.displayName.localeCompare(b.displayName));
     for (const member of sorted) {
+      const isOwner = member.organizationRole === 'OWNER';
       const card = h(
         'article',
-        member.organizationRole === 'OWNER'
+        isOwner
           ? 'rounded border-2 border-vb-accent bg-vb-surface p-5'
           : 'rounded border border-vb-border bg-vb-surface p-5',
       );
+      if (isOwner) {
+        card.setAttribute('aria-label', `${member.displayName} (Owner)`);
+      }
       card.append(
         h('h2', 'text-lg font-bold', member.displayName),
         h(
@@ -25,7 +29,6 @@ async function mountStaff(root: HTMLElement): Promise<void> {
           'mt-1 text-xs font-semibold uppercase tracking-wide text-vb-muted',
           `${member.organizationRole} - ${member.specialty}`,
         ),
-        h('p', 'mt-3 line-clamp-3 text-sm text-vb-muted', member.bio),
         link(
           `/staff/${encodeURIComponent(member.slug)}`,
           'View profile',

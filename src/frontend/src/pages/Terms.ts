@@ -19,7 +19,7 @@ export const termsPage: PageModule = {
       h(
         'p',
         'mt-4 leading-relaxed text-vb-muted',
-        'Placeholder legal copy: replace with final terms before public launch.',
+        'The ViazBastion hub is an unofficial fan project. All character, VTuber, and creator references belong to their respective owners and are used here for fan-watcher enjoyment only.',
       ),
     );
     return section;

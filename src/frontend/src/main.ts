@@ -6,7 +6,7 @@ import { renderBottomBar } from './components/BottomBar.ts';
 import { renderTopBar } from './components/TopBar.ts';
 import { h } from './components/dom.ts';
 import { createRouter } from './router.ts';
-import { getHealth } from './services/api.ts';
+import { checkSession, getHealth } from './services/api.ts';
 
 const rootElement = document.getElementById('root');
 if (rootElement === null) {
@@ -25,10 +25,7 @@ const intro = createIntroPanelOverlay();
 const cutIn = createCutInTransitionOverlay();
 rootElement.append(intro.element, cutIn.element);
 
-// No session endpoint exists yet (`/api/auth/me` is not scaffolded in the
-// backend), so the TopBar account icon starts unauthenticated (-> /login)
-// and flips to /dashboard once an authenticated session check is wired.
-const isAuthenticated = false;
+let isAuthenticated = false;
 
 function renderShellHeader(currentPath: string): void {
   headerSlot.replaceChildren(
@@ -36,11 +33,20 @@ function renderShellHeader(currentPath: string): void {
   );
 }
 
+// Real session check: `PUT /api/roster/me` only resolves for an
+// authenticated (ACTIVE Staff or Owner) session cookie.
+async function refreshAuthState(pathname: string): Promise<void> {
+  isAuthenticated = await checkSession();
+  renderShellHeader(pathname);
+}
+
 const router = createRouter({
   pageRoot,
   intro,
   cutIn,
-  onRouteRendered: renderShellHeader,
+  onRouteRendered: (pathname) => {
+    void refreshAuthState(pathname);
+  },
 });
 
 function refreshHealthStatus(): void {
@@ -59,4 +65,5 @@ function refreshHealthStatus(): void {
 }
 
 refreshHealthStatus();
+void refreshAuthState(window.location.pathname);
 void router.start();

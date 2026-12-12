@@ -1,40 +1,80 @@
 @import "tailwindcss";
 
-/* Placeholder tokens: .ai/handover/THEME_AND_SEEDS.md not present yet.
-   Replace values (not var names) once Antigravity ships the theme file. */
+/* ViazBastion theme tokens — exact values from .ai/handover/THEME_AND_SEEDS.md. */
 :root {
-  --vb-accent: #e33e5a;
-  --vb-accent-strong: #ff5c39;
-  --vb-bg: #121218;
-  --vb-surface: #1b1b24;
-  --vb-surface-2: #262633;
-  --vb-ink: #f2f2f2;
-  --vb-ink-muted: #a8a8b8;
-  --vb-border: #3a3a4d;
+  /* === Core Lore & Art-Ref Palette === */
+  --vb-crimson: #C01830;        /* Blood-moon crimson (jabot, cape, wolf hair streak) */
+  --vb-crimson-bright: #DC2638; /* Active blood-sigil highlight & hover flare */
+  --vb-crimson-deep: #701020;   /* Blood-rite shadow & recessed crimson trim */
+
+  --vb-gold: #F0C068;           /* Golden divine glow (chest sealing-rite crack core) */
+  --vb-gold-muted: #C89B3C;     /* Antique filigree & Bastion war-banner brass */
+
+  --vb-obsidian: #09090D;       /* Obsidian-black Bastion stone & chest gem core */
+  --vb-obsidian-elevated: #14151C; /* Elevated stone surface */
+  --vb-obsidian-muted: #202028; /* Wolf cloak charcoal & etched armor plate */
+
+  --vb-twilight: #4A5E88;       /* Smouldering twilight sky & slate-blue garment base */
+  --vb-twilight-teal: #2890A0;  /* Northern twilight teal (alternate form robes) */
+  --vb-twilight-cyan: #38A8D8;  /* Cyber headset / frost-river glow */
+
+  /* === Wolf / North Accents === */
+  --vb-frost: #F0F2F5;          /* Wolf fur trim, silver hair, high-contrast comic edge */
+  --vb-silver: #A3AAB8;        /* Ashen Forest mist & secondary metadata text */
+  --vb-ash: #2A2D36;           /* Hairline dividers & structural borders */
+
+  /* === Semantic App Surface & Text Tokens === */
+  --vb-bg: var(--vb-obsidian);  /* #09090D — primary viewport background */
+  --vb-surface: var(--vb-obsidian-elevated); /* #14151C — cards & drawers */
+  --vb-surface-alt: #1C1E28;    /* Interactive table/gallery tile surface */
+  --vb-fg: var(--vb-frost);     /* #F0F2F5 — primary text (>= 16:1 on --vb-bg) */
+  --vb-fg-muted: var(--vb-silver); /* #A3AAB8 — muted labels (>= 7.5:1 on --vb-bg) */
+  --vb-border: #2D303D;         /* Default 1px structural border */
+  --vb-accent: var(--vb-crimson);
+  --vb-accent-fg: #FFFFFF;
+
+  /* === NFR-1: ZZZ-Style 3-Panel Staggered Wipe Tokens === */
+  --vb-zzz-panel-bg: #12131A;
+  --vb-zzz-border: #F0F2F5;     /* Thick high-contrast slanted panel gutter */
+  --vb-zzz-border-accent: #C01830; /* Crimson inner slash highlight */
+  --vb-zzz-shadow: rgba(0, 0, 0, 0.85);
+
+  /* === NFR-2: Persona 5-Style 6-Step Cut-In Tokens === */
+  --vb-p5-backdrop: #050507;    /* Step 2/4 expanding horizontal-center mask */
+  --vb-p5-slit-bg: #C01830;     /* Crimson backing inside torn-paper eyes slit */
+  --vb-p5-slit-border: #F0F2F5; /* Torn-paper diagonal edge contrast */
+  --vb-p5-slit-flare: #F0C068;  /* Divine-gold specular edge glint */
 }
 
 @theme inline {
   --color-vb-accent: var(--vb-accent);
-  --color-vb-accent-strong: var(--vb-accent-strong);
+  --color-vb-accent-strong: var(--vb-crimson-bright);
   --color-vb-bg: var(--vb-bg);
   --color-vb-surface: var(--vb-surface);
-  --color-vb-surface-2: var(--vb-surface-2);
-  --color-vb-ink: var(--vb-ink);
-  --color-vb-muted: var(--vb-ink-muted);
+  --color-vb-surface-2: var(--vb-surface-alt);
+  --color-vb-ink: var(--vb-fg);
+  --color-vb-muted: var(--vb-fg-muted);
   --color-vb-border: var(--vb-border);
+  --color-vb-frost: var(--vb-frost);
+  --color-vb-silver: var(--vb-silver);
+  --color-vb-crimson: var(--vb-crimson);
+  --color-vb-gold: var(--vb-gold);
 }
 
 body {
   background: var(--vb-bg);
-  color: var(--vb-ink);
+  color: var(--vb-fg);
 }
 
 /* NFR-1 panels: slanted comic-book panels, animated by AnimeJS transforms. */
 .vb-intro-panel {
-  clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%);
+  clip-path: polygon(0% 0%, 38% 0%, 28% 100%, 0% 100%);
 }
 .vb-intro-panel-alt {
-  clip-path: polygon(0 0, 86% 0, 100% 100%, 14% 100%);
+  clip-path: polygon(38% 0%, 72% 0%, 62% 100%, 28% 100%);
+}
+.vb-intro-panel-right {
+  clip-path: polygon(72% 0%, 100% 0%, 100% 100%, 62% 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {

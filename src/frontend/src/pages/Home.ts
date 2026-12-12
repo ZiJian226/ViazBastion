@@ -1,7 +1,20 @@
 import { getRoster, getSettings } from '../services/api.ts';
 import { validTiktokUrls } from '../services/tiktok.ts';
+import { fetchTiktokOembed } from '../services/oembed.ts';
 import { h, link } from '../components/dom.ts';
 import type { PageModule } from './page.ts';
+
+async function renderTiktokEmbed(url: string, container: HTMLElement): Promise<void> {
+  const html = await fetchTiktokOembed(url);
+  if (html !== null) {
+    container.innerHTML = html;
+    return;
+  }
+  const anchor = link(url, 'Watch on TikTok', 'text-vb-accent underline');
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  container.append(anchor);
+}
 
 async function mountHome(root: HTMLElement): Promise<void> {
   const liveStatus = root.querySelector<HTMLElement>('[data-live-status]');
@@ -13,29 +26,35 @@ async function mountHome(root: HTMLElement): Promise<void> {
     if (liveStatus !== null) {
       liveStatus.textContent = `Live status: ${settings.liveStatus}`;
     }
-    if (settings.announcementBanner !== '') {
-      const banner = root.querySelector<HTMLElement>('[data-announcement]');
-      if (banner !== null) {
+    const banner = root.querySelector<HTMLElement>('[data-announcement]');
+    if (banner !== null && settings.announcementBanner !== undefined) {
+      if (settings.announcementBanner === '') {
+        banner.replaceChildren();
+      } else {
         banner.textContent = settings.announcementBanner;
       }
     }
     if (featured !== null) {
       featured.replaceChildren();
-      for (const url of validTiktokUrls(settings.featuredTiktokUrls)) {
-        const anchor = link(url, 'Featured TikTok', 'text-vb-accent underline');
-        anchor.target = '_blank';
-        anchor.rel = 'noopener noreferrer';
-        const item = h('li', '');
-        item.append(anchor);
-        featured.append(item);
-      }
-      if (featured.childElementCount === 0) {
+      const urls = validTiktokUrls(settings.featuredTiktokUrls);
+      if (urls.length === 0) {
         featured.append(h('li', 'text-vb-muted', 'No featured videos yet.'));
+      }
+      for (const url of urls) {
+        const item = h('li', 'mt-2', '');
+        const embed = h('div', 'max-w-md rounded border border-vb-border bg-vb-surface p-2', '');
+        item.append(embed);
+        featured.append(item);
+        void renderTiktokEmbed(url, embed);
       }
     }
   } catch {
     if (liveStatus !== null) {
       liveStatus.textContent = 'Live status: unavailable (API offline)';
+    }
+    if (featured !== null) {
+      featured.replaceChildren();
+      featured.append(h('li', 'text-vb-muted', 'Featured videos unavailable (API offline).'));
     }
   }
 
