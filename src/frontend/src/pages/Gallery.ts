@@ -81,9 +81,7 @@ async function mountGallery(root: HTMLElement): Promise<void> {
           mimeType,
         });
         status.textContent =
-          response.message !== ''
-            ? response.message
-            : 'Fan art submitted; it stays PENDING until the Owner approves it.';
+          `Submitted. ${response.message !== '' ? response.message : 'fan art submitted'}. Your artwork is PENDING moderation; it stays hidden until the Owner approves it.`;
         form.reset();
       } catch (error) {
         if (error instanceof ApiError) {
