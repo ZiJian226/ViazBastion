@@ -7,6 +7,12 @@ AGENTS.md
 # Local-only cross-agent lore & handover state (never commit raw lore/credentials)
 /.ai/
 
+# Local-only personal project tracker (not part of the shared repo)
+/TODO.md
+
+# Local-only agent dispatch prompts (not part of the shared repo)
+/AGENT_PROMPTS.md
+
 # Environment & secrets (reference via .env.example / Kubernetes Secrets only)
 .env
 .env.*
