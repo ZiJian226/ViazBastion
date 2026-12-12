@@ -231,13 +231,30 @@ bool OciNoSqlClient::initFromEnv() {
     endpoint_ = envOrDefault("OCI_NOSQL_ENDPOINT");
     if (endpoint_.empty()) {
         std::string region = envOrDefault("OCI_NOSQL_REGION", "ap-singapore-1");
-        endpoint_ = "https://" + region + ".nosql." + region + ".oraclecloud.com";
+        endpoint_ = "https://nosql." + region + ".oci.oraclecloud.com";
     }
     compartmentId_ = envOrDefault("OCI_NOSQL_COMPARTMENT_ID");
     tenancyId_ = envOrDefault("OCI_TENANCY_ID");
     userId_ = envOrDefault("OCI_USER_ID");
     keyFingerprint_ = envOrDefault("OCI_KEY_FINGERPRINT");
     privateKeyPem_ = envOrDefault("OCI_PRIVATE_KEY_PEM");
+    // The PEM is supplied as a single-line env value with newlines escaped as
+    // the two characters backslash-n (standard for .env / K8s Secrets). Convert
+    // those back to real newlines so OpenSSL's PEM reader can parse it.
+    {
+        std::string decoded;
+        decoded.reserve(privateKeyPem_.size());
+        for (size_t i = 0; i < privateKeyPem_.size(); ++i) {
+            if (privateKeyPem_[i] == '\\' && i + 1 < privateKeyPem_.size() &&
+                privateKeyPem_[i + 1] == 'n') {
+                decoded.push_back('\n');
+                ++i;
+            } else {
+                decoded.push_back(privateKeyPem_[i]);
+            }
+        }
+        privateKeyPem_ = decoded;
+    }
 
     configured_ = !compartmentId_.empty() && !tenancyId_.empty() &&
                   !userId_.empty() && !keyFingerprint_.empty() &&
