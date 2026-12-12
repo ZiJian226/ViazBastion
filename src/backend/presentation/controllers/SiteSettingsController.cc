@@ -56,8 +56,6 @@ void SiteSettingsController::getGlobalSettings(
     resp->setContentTypeCode(drogon::CT_APPLICATION_JSON);
     callback(resp);
 }
-    callback(resp);
-}
 
 void SiteSettingsController::updateGlobalSettings(
     const drogon::HttpRequestPtr &req,

@@ -57,8 +57,6 @@ void CommissionController::listCommissions(
     resp->setContentTypeCode(drogon::CT_APPLICATION_JSON);
     callback(resp);
 }
-    callback(resp);
-}
 
 void CommissionController::updateCommissionSlot(
     const drogon::HttpRequestPtr &req,

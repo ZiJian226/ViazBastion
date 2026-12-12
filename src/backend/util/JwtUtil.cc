@@ -90,7 +90,7 @@ std::optional<std::string> b64UrlDecodeRaw(const std::string &input) {
 }
 
 }  // namespace
-std::optional<JwtPayload> util::verifyJwt(const std::string &token,
+std::optional<JwtPayload> verifyJwt(const std::string &token,
                                           const std::string &secret,
                                           const std::string &issuer) {
     size_t dot1 = token.find('.');
@@ -164,7 +164,7 @@ std::optional<JwtPayload> util::verifyJwt(const std::string &token,
     return payload;
 }
 
-std::optional<std::string> util::extractToken(const std::string &cookieHeader,
+std::optional<std::string> extractToken(const std::string &cookieHeader,
                                               const std::string &authHeader) {
     if (!authHeader.empty() && authHeader.size() > 7 &&
         authHeader.compare(0, 7, "Bearer ") == 0) {
@@ -186,19 +186,19 @@ std::optional<std::string> util::extractToken(const std::string &cookieHeader,
     return std::nullopt;
 }
 
-std::string util::base64UrlEncode(const std::string &data) {
+std::string base64UrlEncode(const std::string &data) {
     return b64UrlEncodeRaw(reinterpret_cast<const unsigned char *>(data.data()), data.size());
 }
 
-std::string util::base64UrlEncode(const unsigned char *data, size_t len) {
+std::string base64UrlEncode(const unsigned char *data, size_t len) {
     return b64UrlEncodeRaw(data, len);
 }
 
-std::optional<std::string> util::base64UrlDecode(const std::string &input) {
+std::optional<std::string> base64UrlDecode(const std::string &input) {
     return b64UrlDecodeRaw(input);
 }
 
-std::string util::signJwt(const std::string &secret,
+std::string signJwt(const std::string &secret,
                           const std::string &issuer,
                           int64_t ttlSeconds,
                           const std::string &userId,
@@ -229,3 +229,5 @@ std::string util::signJwt(const std::string &secret,
 
     return signingInput + "." + sigB64;
 }
+
+}  // namespace util

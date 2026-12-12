@@ -4,6 +4,7 @@
 #include <openssl/rand.h>
 #include <sstream>
 #include <cstring>
+#include <ctime>
 
 namespace util {
 

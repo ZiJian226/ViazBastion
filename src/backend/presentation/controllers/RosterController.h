@@ -25,14 +25,14 @@ public:
     ADD_METHOD_TO(RosterController::getPublicRoster, "/api/roster",
                   drogon::Get);
     ADD_METHOD_TO(RosterController::updateOwnProfile, "/api/roster/me",
+                  "presentation::AuthenticatedStaffFilter",
                   drogon::Put);
     ADD_METHOD_TO(RosterController::getMemberProfile, "/api/roster/{1}",
                   drogon::Get);
     ADD_METHOD_TO(RosterController::ownerManageProfile,
                   "/api/admin/roster/{1}",
+                  "presentation::OwnerOnlyFilter",
                   drogon::Put);
-    ADD_FILTER_TO(RosterController, "/api/admin/roster/{1}", OwnerOnlyFilter);
-    ADD_FILTER_TO(RosterController, "/api/roster/me", AuthenticatedStaffFilter);
     METHOD_LIST_END
 
     void getPublicRoster(const drogon::HttpRequestPtr &req,

@@ -16,8 +16,7 @@ public:
     ADD_METHOD_TO(SiteSettingsController::getGlobalSettings, "/api/settings",
                   drogon::Get);
     ADD_METHOD_TO(SiteSettingsController::updateGlobalSettings, "/api/settings",
-                  drogon::Put);
-    ADD_FILTER_TO(SiteSettingsController, "/api/settings", OwnerOnlyFilter,
+                  "presentation::OwnerOnlyFilter",
                   drogon::Put);
     METHOD_LIST_END
 

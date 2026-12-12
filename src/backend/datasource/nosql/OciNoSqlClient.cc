@@ -47,6 +47,10 @@ std::string sha256Hex(const std::string &data) {
     std::ostringstream oss;
     oss << std::hex << std::setfill('0');
     for (unsigned char b : hash)
+        oss << std::setw(2) << static_cast<int>(b);
+    return oss.str();
+}
+
 bool OciNoSqlClient::deleteRow(const std::string &tableName,
                                const std::string &key) {
     if (!configured_)

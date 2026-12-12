@@ -16,8 +16,8 @@ public:
                   drogon::Get);
     ADD_METHOD_TO(CommissionController::updateCommissionSlot,
                   "/api/commissions/{1}",
+                  "presentation::AuthenticatedStaffFilter",
                   drogon::Put);
-    ADD_FILTER_TO(CommissionController, "/api/commissions/{1}", AuthenticatedStaffFilter);
     METHOD_LIST_END
 
     void listCommissions(const drogon::HttpRequestPtr &req,

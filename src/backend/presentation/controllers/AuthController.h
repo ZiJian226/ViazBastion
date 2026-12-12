@@ -27,8 +27,8 @@ public:
                   drogon::Post);
     ADD_METHOD_TO(AuthController::approveStaffAccount,
                   "/api/admin/registrations/{1}",
+                  "presentation::OwnerOnlyFilter",
                   drogon::Patch);
-    ADD_FILTER_TO(AuthController, "/api/admin/registrations/{1}", OwnerOnlyFilter);
     METHOD_LIST_END
 
     void loginWithGoogle(const drogon::HttpRequestPtr &req,

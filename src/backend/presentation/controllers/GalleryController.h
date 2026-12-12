@@ -25,8 +25,8 @@ public:
                   drogon::Post);
     ADD_METHOD_TO(GalleryController::moderateArtwork,
                   "/api/admin/gallery/{1}",
+                  "presentation::OwnerOnlyFilter",
                   drogon::Patch);
-    ADD_FILTER_TO(GalleryController, "/api/admin/gallery/{1}", OwnerOnlyFilter);
     METHOD_LIST_END
 
     void listApprovedArtworks(const drogon::HttpRequestPtr &req,

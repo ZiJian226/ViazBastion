@@ -107,13 +107,13 @@ void AuthController::loginWithGoogle(
 
     // Look up or create the user
     auto &services = AppServices::instance();
-    auto user = services.userRepo->findByEmail(payload.email);
+    auto user = services.userRepo->findByEmail(payload->email);
     if (!user) {
         // Create a new PENDING Staff account (FR-1.2, FR-1.3)
         user = std::make_shared<domain::UserAccount>();
         user->userId = generateUserId();
-        user->email = payload.email;
-        user->googleSub = payload.sub;
+        user->email = payload->email;
+        user->googleSub = payload->sub;
         user->role = domain::AccountRole::STAFF;
         user->status = domain::AccountStatus::PENDING;
         user->createdAt = std::to_string(std::time(nullptr));

@@ -32,12 +32,8 @@ std::optional<util::JwtPayload> verifySession(const drogon::HttpRequestPtr &req)
     if (!issuer || issuer->empty())
         return std::nullopt;
 
-    std::string cookieHeader;
-    if (auto h = req->getHeader("cookie"))
-        cookieHeader = *h;
-    std::string authHeader;
-    if (auto h = req->getHeader("authorization"))
-        authHeader = *h;
+    const std::string cookieHeader = req->getHeader("cookie");
+    const std::string authHeader = req->getHeader("authorization");
 
     auto token = util::extractToken(cookieHeader, authHeader);
     if (!token.has_value())
@@ -160,7 +156,7 @@ void RosterController::updateOwnProfile(
     };
 
     auto &services = AppServices::instance();
-    auto member = services.memberRepo->findBySlug(payload.sub);
+    auto member = services.memberRepo->findBySlug(payload->sub);
     if (!member) {
         callback(jsonResponse(404, R"({"error":"member profile not found"})"));
         return;
