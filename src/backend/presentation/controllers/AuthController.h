@@ -30,9 +30,13 @@ public:
                   "presentation::OwnerOnlyFilter",
                   drogon::Patch);
     METHOD_LIST_END
+    ADD_METHOD_TO(AuthController::loginWithPassword,
+                  "/api/auth/login", drogon::Post);
 
     void loginWithGoogle(const drogon::HttpRequestPtr &req,
                          std::function<void(const drogon::HttpResponsePtr &)> &&callback);
+    void loginWithPassword(const drogon::HttpRequestPtr &req,
+                           std::function<void(const drogon::HttpResponsePtr &)> &&callback);
     void registerStaff(const drogon::HttpRequestPtr &req,
                        std::function<void(const drogon::HttpResponsePtr &)> &&callback);
     void approveStaffAccount(const drogon::HttpRequestPtr &req,
