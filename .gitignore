@@ -18,6 +18,13 @@ AGENTS.md
 .env.*
 !.env.example
 
+# Private keys / certs — NEVER commit (OCI API keys, SSH keys, PEM, etc.)
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+
 # Node / frontend
 node_modules/
 dist/
