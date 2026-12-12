@@ -2,6 +2,10 @@
 
 #include <memory>
 
+<<<<<<< Updated upstream
+=======
+#include "domain/ports/IArtworkRepository.h"
+>>>>>>> Stashed changes
 #include "domain/ports/ICommissionRepository.h"
 #include "domain/ports/IMemberRepository.h"
 #include "domain/ports/IObjectStorageGateway.h"

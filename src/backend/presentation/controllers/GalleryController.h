@@ -5,6 +5,7 @@
 
 #include "domain/usecases/ModerateArtwork.h"
 #include "domain/usecases/SubmitFanArt.h"
+#include "presentation/filters/OwnerOnlyFilter.h"
 
 namespace presentation {
 
@@ -25,6 +26,7 @@ public:
     ADD_METHOD_TO(GalleryController::moderateArtwork,
                   "/api/admin/gallery/{1}",
                   drogon::Patch);
+    ADD_FILTER_TO(GalleryController, "/api/admin/gallery/{1}", OwnerOnlyFilter);
     METHOD_LIST_END
 
     void listApprovedArtworks(const drogon::HttpRequestPtr &req,

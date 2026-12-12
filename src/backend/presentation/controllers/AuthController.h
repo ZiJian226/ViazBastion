@@ -6,6 +6,7 @@
 
 #include "util/JwtUtil.h"
 #include "domain/usecases/ApproveStaffRegistration.h"
+#include "presentation/filters/OwnerOnlyFilter.h"
 
 namespace presentation {
 
@@ -27,6 +28,7 @@ public:
     ADD_METHOD_TO(AuthController::approveStaffAccount,
                   "/api/admin/registrations/{1}",
                   drogon::Patch);
+    ADD_FILTER_TO(AuthController, "/api/admin/registrations/{1}", OwnerOnlyFilter);
     METHOD_LIST_END
 
     void loginWithGoogle(const drogon::HttpRequestPtr &req,

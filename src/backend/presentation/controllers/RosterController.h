@@ -4,6 +4,8 @@
 #include <memory>
 
 #include "domain/ports/IUserRepository.h"
+#include "presentation/filters/AuthenticatedStaffFilter.h"
+#include "presentation/filters/OwnerOnlyFilter.h"
 
 namespace presentation {
 
@@ -29,6 +31,8 @@ public:
     ADD_METHOD_TO(RosterController::ownerManageProfile,
                   "/api/admin/roster/{1}",
                   drogon::Put);
+    ADD_FILTER_TO(RosterController, "/api/admin/roster/{1}", OwnerOnlyFilter);
+    ADD_FILTER_TO(RosterController, "/api/roster/me", AuthenticatedStaffFilter);
     METHOD_LIST_END
 
     void getPublicRoster(const drogon::HttpRequestPtr &req,
