@@ -15,9 +15,9 @@ flowchart LR
     subgraph K8s["Oracle Cloud Always Free VM (Kubernetes Cluster)"]
         Caddy -->|Static Assets /*| Frontend["Frontend Pod\n(Vite + TypeScript + Tailwind + AnimeJS)"]
         Caddy -->|/api/*| Backend["Backend Pod\n(C++20 Drogon REST API)"]
+        Backend <-->|file I/O| SQLite[("SQLite DB file\n/data/viazbastion.db\n(PVC-backed persistent volume)")]
     end
 
-    Backend <-->|HTTPS / OCI SDK| NoSQL[("Oracle Cloud NoSQL\n(Always Free Tables)")]
     Backend <-->|S3 API / Presigned URLs| ObjStore[("Oracle Object Storage\n(ap-singapore-1 S3 Bucket)")]
     Backend -->|STARTTLS :587| SMTP["OCI Email Delivery\n(SMTP)"]
     Client -->|Direct CDN Asset Fetch| ObjStore
@@ -27,9 +27,10 @@ flowchart LR
 ## 2. C++20 Drogon Layered Backend Architecture
 
 The C++20 backend under `src/backend/` enforces strict **Presentation -> Domain -> Datasource** dependency inversion:
+
 - **Presentation** (`controllers/`, `filters/`): Drogon `HttpController` endpoints and JWT/RBAC middleware filters (`OwnerOnlyFilter`, `AuthenticatedStaffFilter`). Translates HTTP JSON requests into Domain DTOs.
 - **Domain** (`domain/entities/`, `domain/usecases/`, `domain/ports/`): Pure C++20 business logic, entities, and abstract repository/gateway interfaces (`*Repository`, `*Gateway`). Zero dependency on Drogon HTTP or OCI SDK headers.
-- **Datasource** (`datasource/nosql/`, `datasource/s3/`, `datasource/auth/`): Concrete implementations connecting to Oracle Cloud NoSQL, Oracle Object Storage (S3-compatible), Google OAuth token verification, and OCI SMTP.
+- **Datasource** (`datasource/sqlite/`, `datasource/s3/`, `datasource/auth/`): Concrete implementations backed by SQLite (via Drogon's built-in ORM / `sqlite3`), Oracle Object Storage (S3-compatible), Google OAuth token verification, and OCI SMTP.
 
 ```mermaid
 classDiagram
@@ -116,14 +117,14 @@ classDiagram
     }
 
     namespace Datasource {
-        class OracleNoSqlUserRepository {
-            -nosqlClient: OciNoSqlClient
+        class SqliteUserRepository {
+            -db: DbClient
             +findById(userId)
             +findByEmail(email)
             +save(userAccount)
         }
-        class OracleNoSqlArtworkRepository {
-            -nosqlClient: OciNoSqlClient
+        class SqliteArtworkRepository {
+            -db: DbClient
             +findByStatus(status)
             +insert(artwork)
             +updateModeration(artworkId, status, isFeatured)
@@ -151,92 +152,97 @@ classDiagram
     SubmitFanArtUseCase --> IObjectStorageGateway
     ModerateArtworkUseCase --> IArtworkRepository
 
-    OracleNoSqlUserRepository ..|> IUserRepository
-    OracleNoSqlArtworkRepository ..|> IArtworkRepository
+    SqliteUserRepository ..|> IUserRepository
+    SqliteArtworkRepository ..|> IArtworkRepository
     OracleS3StorageAdapter ..|> IObjectStorageGateway
     OciSmtpEmailAdapter ..|> IEmailGateway
 ```
 
+## 3. SQLite Database DDL
 
-## 3. Oracle Cloud NoSQL Database DDL
+SQLite storage conventions: `TEXT` for strings/enums, `INTEGER` for booleans
+(0/1), ISO-8601 `TEXT` for timestamps, and `TEXT` holding a JSON array for the
+list fields (`showcase_tiktok_urls`, `featured_tiktok_urls`), parsed in the
+Domain layer. Enforce `PRAGMA foreign_keys = ON;` and `PRAGMA journal_mode = WAL;`
+on connection open.
 
-Oracle Cloud NoSQL uses strongly-typed SQL-like DDL with JSON fields for flexible nested arrays (`showcase_tiktok_urls`, `featured_tiktok_urls`).
 ```sql
--- 1. Users Table (Owner seeded by default; Staff require Owner approval)
+-- 1. Users (Owner seeded by default; Staff require Owner approval)
 CREATE TABLE IF NOT EXISTS users (
-    user_id STRING,
-    email STRING,
-    password_hash STRING,
-    google_sub STRING,
-    role STRING,          -- 'OWNER' | 'STAFF'
-    status STRING,        -- 'PENDING' | 'ACTIVE' | 'SUSPENDED'
-    member_slug STRING,
-    created_at TIMESTAMP(3),
-    PRIMARY KEY (SHARD(user_id))
+    user_id        TEXT PRIMARY KEY,
+    email          TEXT NOT NULL UNIQUE,
+    password_hash  TEXT,
+    google_sub     TEXT,
+    role           TEXT NOT NULL,   -- 'OWNER' | 'STAFF'
+    status         TEXT NOT NULL,   -- 'PENDING' | 'ACTIVE' | 'SUSPENDED'
+    member_slug    TEXT,
+    created_at     TEXT NOT NULL    -- ISO-8601 UTC
 );
-CREATE INDEX IF NOT EXISTS idx_users_email ON users (email);
+CREATE INDEX IF NOT EXISTS idx_users_email  ON users (email);
 CREATE INDEX IF NOT EXISTS idx_users_status ON users (status);
 
--- 2. Members Table (Owner & Staff Public Profiles)
+-- 2. Members (Owner & Staff Public Profiles)
 CREATE TABLE IF NOT EXISTS members (
-    slug STRING,
-    display_name STRING,
-    organization_role STRING, -- 'OWNER' | 'STAFF'
-    specialty STRING,         -- 'VTUBER' | 'VOICE_ACTOR' | 'ARTIST' | 'COOP'
-    tiktok_url STRING,
-    bio STRING,
-    avatar_key STRING,
-    cut_in_eyes_key STRING,
-    theme_accent_hex STRING,
-    display_order INTEGER,
-    PRIMARY KEY (SHARD(slug))
+    slug              TEXT PRIMARY KEY,
+    display_name      TEXT NOT NULL,
+    organization_role TEXT NOT NULL,  -- 'OWNER' | 'STAFF'
+    specialty         TEXT NOT NULL,  -- 'VTUBER' | 'VOICE_ACTOR' | 'ARTIST' | 'COOP'
+    tiktok_url        TEXT,
+    bio               TEXT,
+    avatar_key        TEXT,
+    cut_in_eyes_key   TEXT,
+    theme_accent_hex  TEXT,
+    display_order     INTEGER NOT NULL DEFAULT 0
 );
 
--- 3. Commissions Table (Voice Acting & Art Showcases)
+-- 3. Commissions (Voice Acting & Art Showcases)
 CREATE TABLE IF NOT EXISTS commissions (
-    commission_id STRING,
-    member_slug STRING,
-    category STRING,          -- 'VOICE_ACTING' | 'ART'
-    is_open BOOLEAN,
-    description STRING,
-    showcase_tiktok_urls JSON,
-    updated_at TIMESTAMP(3),
-    PRIMARY KEY (SHARD(member_slug), commission_id)
+    commission_id        TEXT PRIMARY KEY,
+    member_slug          TEXT NOT NULL,
+    category             TEXT NOT NULL,     -- 'VOICE_ACTING' | 'ART'
+    is_open              INTEGER NOT NULL DEFAULT 0,  -- boolean 0/1
+    description          TEXT,
+    showcase_tiktok_urls TEXT NOT NULL DEFAULT '[]', -- JSON array
+    updated_at           TEXT NOT NULL,
+    FOREIGN KEY (member_slug) REFERENCES members (slug)
 );
+CREATE INDEX IF NOT EXISTS idx_commissions_member ON commissions (member_slug);
 
--- 4. Artworks Table (Model References & Public Fan-Art Submissions)
+-- 4. Artworks (Model References & Public Fan-Art Submissions)
 CREATE TABLE IF NOT EXISTS artworks (
-    artwork_id STRING,
-    category STRING,          -- 'MODEL_REF' | 'FAN_ART'
-    title STRING,
-    artist_name STRING,
-    artist_social_url STRING,
-    storage_key STRING,
-    status STRING,            -- 'PENDING' | 'APPROVED' | 'REJECTED'
-    is_featured BOOLEAN,
-    created_at TIMESTAMP(3),
-    PRIMARY KEY (SHARD(status), artwork_id)
+    artwork_id        TEXT PRIMARY KEY,
+    category          TEXT NOT NULL,   -- 'MODEL_REF' | 'FAN_ART'
+    title             TEXT,
+    artist_name       TEXT,
+    artist_social_url TEXT,
+    storage_key       TEXT,
+    status            TEXT NOT NULL,   -- 'PENDING' | 'APPROVED' | 'REJECTED'
+    is_featured       INTEGER NOT NULL DEFAULT 0,  -- boolean 0/1
+    created_at        TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_artworks_status ON artworks (status);
 
--- 5. Site Settings Table (Singleton Global Config)
+-- 5. Site Settings (Singleton Global Config; one row, setting_id = 'GLOBAL')
 CREATE TABLE IF NOT EXISTS site_settings (
-    setting_id STRING,        -- Fixed key: 'GLOBAL'
-    live_status STRING,       -- 'OFFLINE' | 'LIVE' | 'COOP_OPEN'
-    featured_tiktok_urls JSON,
-    announcement_banner STRING,
-    updated_at TIMESTAMP(3),
-    PRIMARY KEY (SHARD(setting_id))
+    setting_id           TEXT PRIMARY KEY,  -- fixed 'GLOBAL'
+    live_status          TEXT NOT NULL,     -- 'OFFLINE' | 'LIVE' | 'COOP_OPEN'
+    featured_tiktok_urls TEXT NOT NULL DEFAULT '[]', -- JSON array
+    announcement_banner  TEXT,
+    updated_at           TEXT NOT NULL
 );
 ```
+
 ## 4. Core Sequence Flows
+
 ### 4.1 Staff Registration & Owner Approval (FR-1.2, FR-1.3, FR-2.1)
+
 ```mermaid
 sequenceDiagram
     actor Applicant as Prospective Staff
     actor Owner as Owner
     participant UI as Frontend SPA
     participant API as AuthController (C++)
-    participant DB as Oracle NoSQL
+    participant DB as SQLite
     participant Mail as OCI SMTP
 
     Applicant->>UI: Click "Register as Staff" (Google OAuth / Email)
@@ -257,7 +263,9 @@ sequenceDiagram
     API->>Mail: Send approval notification email
     API-->>UI: 200 OK
 ```
+
 ### 4.3 Frontend Motion & Transition Lifecycle (NFR-1 & NFR-2)
+
 ```mermaid
 sequenceDiagram
     actor Visitor as PublicViewer
@@ -281,7 +289,9 @@ sequenceDiagram
     P5->>P5: Step 5: Wipe SVG jagged eyes slit closed (L -> R)
     P5->>Page: Step 6: Unlock pointer events on new page
 ```
+
 ## 5. Recommended Directory Layout
+
 ```ascii
 ViazBastion/
 ├── .ai/                          # Gitignored local lore & cross-agent state
@@ -292,7 +302,7 @@ ViazBastion/
 │       └── art-ref/              # Exported character model PNGs
 ├── docs/
 │   ├── SPEC.md                   # Functional & Non-Functional Requirements
-│   └── ARCHITECTURE.md           # This file (Topology, C++ UML, NoSQL DDL, Sequences)
+│   └── ARCHITECTURE.md           # This file (Topology, C++ UML, SQLite DDL, Sequences)
 ├── deploy/
 │   ├── docker/
 │   │   ├── backend.Dockerfile    # Multi-stage C++20 Drogon build
@@ -303,6 +313,8 @@ ViazBastion/
 │       ├── secrets.example.yaml
 │       ├── backend-deployment.yaml
 │       ├── frontend-deployment.yaml
+│       ├── db-pvc.yaml           # PersistentVolumeClaim for the SQLite file
+│       ├── db-backup-cronjob.yaml # Daily sqlite3 .backup of the DB
 │       └── caddy-ingress.yaml
 ├── src/
 │   ├── backend/                  # C++20 Drogon Application
@@ -311,7 +323,7 @@ ViazBastion/
 │   │   ├── main.cc
 │   │   ├── presentation/         # Controllers & JWT/RBAC Filters
 │   │   ├── domain/               # Pure C++20 Entities, UseCases & Interfaces
-│   │   └── datasource/           # Oracle NoSQL, S3 Storage & OCI SMTP Adapters
+│   │   └── datasource/           # SQLite repos, S3 Storage & OCI SMTP Adapters
 │   └── frontend/                 # Vite + TypeScript + Tailwind CSS + AnimeJS
 │       ├── package.json
 │       ├── index.html
