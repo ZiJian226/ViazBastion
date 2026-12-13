@@ -294,12 +294,8 @@ sequenceDiagram
 
 ```ascii
 ViazBastion/
-├── .ai/                          # Gitignored local lore & cross-agent state
-│   ├── handover/
-│   │   └── STATE.md              # Continuous handover file (Kilo Code / Cline / OpenCode)
-│   └── lore/
-│       ├── aaronviaz.md          # Exported character lore
-│       └── art-ref/              # Exported character model PNGs
+├── (local, gitignored)           # Non-committed brand/lore inputs & cross-agent
+│                                 # working state — never part of the public repo
 ├── docs/
 │   ├── SPEC.md                   # Functional & Non-Functional Requirements
 │   └── ARCHITECTURE.md           # This file (Topology, C++ UML, SQLite DDL, Sequences)

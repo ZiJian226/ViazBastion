@@ -1,6 +1,6 @@
 # ViazBastion — Software Requirements & Architecture Specification
 
-> **Agent Instructions:** Read `.ai/lore/aaronviaz.md` and `.ai/lore/art-ref/` (if present locally) before generating UI copy, color themes, or database seed fixtures. Keep all architectural code, database schemas, and documentation strictly using generic role identifiers (`Owner`, `Staff`, `PublicViewer`).
+> **Agent Instructions:** Consult the project's local, non-committed lore/brand inputs (if present) before generating UI copy, color themes, or database seed fixtures. Keep all architectural code, database schemas, and documentation strictly using generic role identifiers (`Owner`, `Staff`, `PublicViewer`).
 
 ---
 
@@ -8,11 +8,11 @@
 
 **ViazBastion** is an unofficial organization web hub showcasing a lead VTuber, a core support team of voice actors, artists, and co-op companions, and community fan works.
 
-| Generic Role     | Domain Responsibilities                                                                                                                                           | Access Level                                 |
-| :--------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------- |
-| **Owner**        | Lead creator (`@aaronviaz`). Full administrative authority over all profiles, accounts, registration approvals, fan-art moderation, and global UI/theme settings. | Full Admin CRUD (`OWNER`)                    |
-| **Staff**        | Core support members (Voice Actors, Illustrators, Co-Op/Ops). Manage their own profile details, commission availability, and showcase links.                      | Authenticated Self-Management (`STAFF`)      |
-| **PublicViewer** | Unauthenticated fans and visitors. Browse public pages, view live/video highlights, explore commission showcases, and submit fan-art for Owner approval.          | Read-Only + Public Fan-Art Upload (`PUBLIC`) |
+| Generic Role     | Domain Responsibilities                                                                                                                                                | Access Level                                 |
+| :--------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------- |
+| **Owner**        | Lead creator (seeded by default). Full administrative authority over all profiles, accounts, registration approvals, fan-art moderation, and global UI/theme settings. | Full Admin CRUD (`OWNER`)                    |
+| **Staff**        | Core support members (Voice Actors, Illustrators, Co-Op/Ops). Manage their own profile details, commission availability, and showcase links.                           | Authenticated Self-Management (`STAFF`)      |
+| **PublicViewer** | Unauthenticated fans and visitors. Browse public pages, view live/video highlights, explore commission showcases, and submit fan-art for Owner approval.               | Read-Only + Public Fan-Art Upload (`PUBLIC`) |
 
 ---
 
@@ -36,9 +36,9 @@ _(Populate actual credentials in gitignored `.env` / Kubernetes Secrets—never 
 
 ```env
 # App & Reverse Proxy
-APP_URL=https://viazbastion.ddns.net
-CADDY_HOST=viazbastion.ddns.net
-CADDY_EMAIL=makotoazusa226@gmail.com
+APP_URL=https://<your-host>.ddns.net
+CADDY_HOST=<your-host>.ddns.net
+CADDY_EMAIL=<letsencrypt-contact-email>
 
 # Database (SQLite, single file on a persistent volume)
 # In containers this path MUST point inside a mounted persistent volume
@@ -47,18 +47,18 @@ CADDY_EMAIL=makotoazusa226@gmail.com
 DATABASE_PATH=/data/viazbastion.db
 
 # Oracle Object Storage (S3-Compatible) — still used for image/media assets
-OBJECT_STORAGE_REGION=ap-singapore-1
-OBJECT_STORAGE_NAMESPACE=axgvnyyileyb
-OBJECT_STORAGE_BUCKET=viazbastion-media
+OBJECT_STORAGE_REGION=<region>
+OBJECT_STORAGE_NAMESPACE=<tenancy-namespace>
+OBJECT_STORAGE_BUCKET=<media-bucket-name>
 # Endpoint form: https://<namespace>.compat.objectstorage.<region>.oraclecloud.com
-OBJECT_STORAGE_ENDPOINT=https://<namespace>.compat.objectstorage.ap-singapore-1.oraclecloud.com
+OBJECT_STORAGE_ENDPOINT=https://<namespace>.compat.objectstorage.<region>.oraclecloud.com
 OBJECT_STORAGE_ACCESS_KEY_ID=<access-key-id>
 OBJECT_STORAGE_SECRET_ACCESS_KEY=<secret-access-key>
 
 # Google OAuth 2.0
 GOOGLE_CLIENT_ID=<google-client-id>
 GOOGLE_CLIENT_SECRET=<google-client-secret>
-GOOGLE_REDIRECT_URI=https://viazbastion.ddns.net/api/auth/login/google
+GOOGLE_REDIRECT_URI=https://<your-host>.ddns.net/api/auth/login/google
 
 # OCI SMTP Email Delivery (host is regional: smtp.email.<region>.oci.oraclecloud.com)
 SMTP_HOST=smtp.email.ap-singapore-1.oci.oraclecloud.com
@@ -66,7 +66,7 @@ SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=<oci-smtp-user>
 SMTP_PASSWORD=<oci-smtp-password>
-EMAIL_FROM=makotoazusa226@gmail.com
+EMAIL_FROM=<approved-sender-email>
 
 # Auth & Bootstrap (JWT signing + first-boot Owner seed, FR-1.1 / FR-1.3)
 JWT_SECRET=<64-char-random-hex>   # generate with `openssl rand -hex 32`
@@ -103,7 +103,7 @@ OWNER_SEED_PASSWORD=<strong-owner-password>   # hashed with Argon2id on first bo
 - **FR-4.1 Homepage (`/`):** Welcome hub highlighting the `Owner`'s current live stream status and embedded/featured TikTok videos from `https://tiktok.com`.
 - **FR-4.2 Staff Directory & Profiles (`/staff` & `/staff/:slug`):** Grid listing all `Staff` members (with `Owner` highlight), linking to dedicated individual profile pages displaying lore, roles, and social links.
 - **FR-4.3 Model Reference & Fan-Art Gallery (`/gallery`):**
-  - Official VTuber model reference sheets (sourced from `.ai/lore/art-ref/` and hosted in Oracle Object Storage).
+  - Official VTuber model reference sheets (hosted in Oracle Object Storage).
   - Curated Fan-Art Highlight showcase plus a full filterable fan-art gallery grid.
   - Public Fan-Art Upload form allowing `PublicViewer`s to submit artwork (stored under a `PENDING` status until `Owner` approval).
 - **FR-4.4 Commissions Showcase (`/commissions`):**
