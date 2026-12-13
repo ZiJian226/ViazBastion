@@ -15,8 +15,10 @@ data:
   # ACME account contact for Let's Encrypt issuance (non-secret).
   CADDY_EMAIL: "admin@viazbastion.ddns.net"
 
-  # Oracle Cloud NoSQL
-  OCI_NOSQL_REGION: "ap-singapore-1"
+  # SQLite database file. MUST point inside the persistent `viazbastion-db`
+  # volume mounted at /data — the backend crashes on startup if this path is
+  # not writable (never point it inside the read-only image).
+  DATABASE_PATH: "/data/viazbastion.db"
 
   # Oracle Cloud Object Storage (S3-compatible)
   OBJECT_STORAGE_REGION: "ap-singapore-1"

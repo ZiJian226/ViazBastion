@@ -1,0 +1,116 @@
+# Daily SQLite backup for the `viazbastion-db` PVC (ARCHITECTURE §5).
+#
+# The database is a single file on a ReadWriteOnce volume, so this CronJob mounts
+# the SAME claim read-write and uses SQLite's online `.backup` API (safe on a live
+# WAL-mode database — it takes a consistent snapshot without blocking readers).
+#
+# Backups land next to the DB in /data/backups/ so they survive pod restarts and
+# image redeploys. Retention: snapshots older than 7 days are deleted.
+#
+# IMPORTANT: keep concurrencyPolicy: Forbid and the small `successfulJobsHistoryLimit`
+# so backup pods do not pile up on the single-writer volume.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: viazbastion-db-backup
+  namespace: viazbastion
+  labels:
+    app.kubernetes.io/name: viazbastion-db-backup
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: viazbastion
+spec:
+  # 03:15 UTC daily (low traffic for viazbastion.ddns.net).
+  schedule: "15 3 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: viazbastion-db-backup
+        app.kubernetes.io/component: database
+        app.kubernetes.io/part-of: viazbastion
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: viazbastion-db-backup
+            app.kubernetes.io/component: database
+            app.kubernetes.io/part-of: viazbastion
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            # Same identity as the backend so files on the shared volume are
+            # consistently owned; fsGroup makes the PVC writable for that uid.
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: sqlite-backup
+              # Alpine-based image that already ships the sqlite3 CLI (tiny;
+              # avoids installing packages at runtime under a read-only root FS).
+              image: keinos/sqlite3:3.46.1
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -c
+              args:
+                - |
+                  set -eu
+                  umask 0077
+                  stamp="$(date -u +%F)"
+                  dest="/data/backups/viazbastion-${stamp}.db"
+                  mkdir -p /data/backups
+                  # Online backup: consistent snapshot even while the backend is writing.
+                  sqlite3 -cmd '.timeout 10000' /data/viazbastion.db ".backup ${dest}"
+                  # Fail the job if the snapshot is not a valid database.
+                  sqlite3 "${dest}" 'PRAGMA integrity_check;' | grep -qx 'ok'
+                  # Retention: drop snapshots older than 7 days.
+                  find /data/backups -maxdepth 1 -type f -name 'viazbastion-*.db' -mtime +7 -exec rm -f {} +
+                  ls -lh /data/backups
+              env:
+                # Keep any sqlite3 temp files off the read-only root filesystem.
+                - name: TMPDIR
+                  value: /tmp
+                - name: HOME
+                  value: /tmp
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                  ephemeral-storage: 16Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
+                  ephemeral-storage: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                # Same claim as the backend: SQLite is a single-writer DB, so the
+                # backup reads the one and only database file.
+                - name: data
+                  mountPath: /data
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: viazbastion-db
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi

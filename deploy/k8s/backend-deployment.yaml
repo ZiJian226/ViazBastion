@@ -1,6 +1,13 @@
 # Backend: C++20 + Drogon REST API (SPEC §2, NFR-3).
 # Configuration comes from the ConfigMap; credentials come from the Secret.
 # Replace the image reference with the registry/tag produced by CI.
+#
+# PERSISTENCE CONTRACT (SQLite is a single-writer embedded DB):
+#   - The DB file lives on the `viazbastion-db` PVC mounted at /data
+#     (DATABASE_PATH=/data/viazbastion.db, set in configmap.yaml).
+#   - replicas MUST stay 1 and the strategy MUST stay Recreate: a RollingUpdate
+#     or a second replica would open the same SQLite file from two processes and
+#     corrupt it. Recreate stops the old pod before the new one starts.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -11,13 +18,12 @@ metadata:
     app.kubernetes.io/component: api
     app.kubernetes.io/part-of: viazbastion
 spec:
-  replicas: 2
+  # Exactly ONE pod may open the SQLite file (single-writer embedded DB).
+  replicas: 1
   revisionHistoryLimit: 3
+  # Never run the old and the new pod on the volume at the same time.
   strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxUnavailable: 0
-      maxSurge: 1
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: backend
@@ -90,12 +96,19 @@ spec:
             periodSeconds: 5
             failureThreshold: 24
           volumeMounts:
+            # SQLite database + WAL/SHM files live on the persistent volume.
+            # fsGroup (10001) above makes the mount writable by the non-root user.
+            - name: data
+              mountPath: /data
             # Drogon logs to ./logs relative to WORKDIR (/app); root FS is read-only.
             - name: logs
               mountPath: /app/logs
             - name: tmp
               mountPath: /tmp
       volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: viazbastion-db
         - name: logs
           emptyDir:
             sizeLimit: 256Mi
