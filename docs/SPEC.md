@@ -18,12 +18,12 @@
 
 ## 2. Technology Stack & Infrastructure (Free-Tier Optimized)
 
-- **Backend Framework:** **C++20 with Drogon** (RESTful JSON API, JWT/OAuth verification, S3 presigned URL generation, SQLite data access via Drogon's built-in ORM).
+- **Backend Framework:** **C++20 with Drogon** (RESTful JSON API, JWT/OAuth verification, S3 presigned URL generation, SQLite data access via the direct `sqlite3` C API — Drogon's ORM is disabled at build time).
 - **Frontend Stack:** Decoupled SPA (**TypeScript + Vite + Tailwind CSS + AnimeJS**) served as static assets or via reverse proxy, consuming JSON from the Drogon C++ backend.
 - **Animation Engine:** **AnimeJS** (driving the initial ZZZ-style staggered panel intro and global Persona 5-style cut-in page transitions).
 - **Containerization & Orchestration:** **Docker + Kubernetes (K3s / lightweight K8s)** on **Oracle Cloud Always Free VM** for high-resilience container orchestration.
 - **Reverse Proxy & TLS:** **Caddy** configured with **No-IP Free Dynamic DNS** (`viazbastion.ddns.net`) and automated Let's Encrypt HTTPS.
-- **Database:** **SQLite** (embedded, single-file) for storage of users, profiles, commission showcases, and fan-art metadata. The database file lives on a **persistent volume** (Kubernetes PVC / Docker named volume), never inside the container image, so data survives pod restarts and image redeploys. Accessed via Drogon's built-in SQLite ORM.
+- **Database:** **SQLite** (embedded, single-file) for storage of users, profiles, commission showcases, and fan-art metadata. The database file lives on a **persistent volume** (Kubernetes PVC / Docker named volume), never inside the container image, so data survives pod restarts and image redeploys. Accessed via the **direct `sqlite3` C API** (the runtime image builds Drogon with `-DBUILD_SQLITE=OFF`, so Drogon's ORM is not used); the Datasource layer owns all SQL, parameterized bindings, and the WAL + `foreign_keys` pragmas.
 - **Object Storage:** **Oracle Cloud Object Storage (S3-Compatible API)** in `ap-singapore-1` for VTuber model references, character cut-in assets, and approved fan-art.
 - **Email / Notifications:** **Oracle Cloud Infrastructure (OCI) SMTP** (`oraclecloud.com`) for account approval and password reset emails.
 - **Authentication:** **Google OAuth 2.0** + local email/password fallback with HttpOnly secure JWT cookies.
@@ -123,17 +123,29 @@ OWNER_SEED_PASSWORD=<strong-owner-password>   # hashed with Argon2id on first bo
 
 - **Trigger:** Plays once per browser session (`sessionStorage` flag) upon first entering the Homepage (`/`), immediately handing off into the standard page reveal.
 - **Visual Mechanics (AnimeJS + CSS `clip-path`):** Full-screen staggered 3-panel diagonal wipe transition where three vertical, slanted comic-book panels (`clip-path: polygon(...)`) containing character portraits slam into the viewport sequentially from alternating or parallel directions using a snappy spring/overshoot easing curve, separated by thick high-contrast borders and subtle inner image parallax.
+- **Source art:** full-body transparent-PNG character model sheets (one per member; the Owner/lead portrait anchors the center panel). Panel borders echo the site's crimson-and-gold banner system.
 
 ### NFR-2: Global Page Transition Animation (Persona 5-Style Cut-In)
 
 - **Trigger:** Executes on every route navigation across the web app.
 - **6-Step Sequence (AnimeJS + SVG `<clipPath>`):**
-  1. **Cut-In Reveal:** While remaining on the current route, wipe a jagged, torn-paper diagonal slit (`SVG <clipPath>`) open from left to right revealing a close-up character eyes graphic with subtle horizontal parallax drift.
+  1. **Cut-In Reveal:** While remaining on the current route, wipe a jagged, torn-paper diagonal slit (`SVG <clipPath>`) open from left to right revealing a close-up character **eyes clip** (short muted autoplaying `<video>`, `playsinline`; **one of five is picked at random per navigation**) with subtle horizontal parallax drift. A static eye-frame image is the fallback where autoplay video is blocked.
   2. **Backdrop Expansion:** Expand a solid black backdrop vertically outward from a horizontal center line behind the cut-in overlay until the entire viewport is covered.
   3. **Route Swap:** Swap the underlying DOM/route to the destination page while the screen is fully masked.
   4. **Backdrop Collapse:** Collapse the solid black backdrop vertically back into the horizontal center line.
   5. **Cut-In Exit:** Wipe the jagged torn-paper character cut-in overlay closed from left to right.
   6. **Interactive Ready:** Unlock pointer events on the newly revealed page.
+
+### NFR-2b: Brand Asset System & Delivery
+
+Visual identity is supplied by the project's local brand inputs (kept out of version control). The frontend consumes them through these abstract asset classes; each public asset is optimized and uploaded to Object Storage (referenced by `avatarKey` / `cutInEyesKey` / `storageKey`), never committed to the repo.
+
+- **Member model art:** full-body transparent PNGs + bust/avatar crops per member. Avatar crops drive the roster directory; full-body sheets drive profile hero sections and NFR-1 panels.
+- **Cut-in eye clips:** a small set of short eye-close-up video clips for NFR-2 (random pick per navigation), each with a static fallback frame.
+- **Section headers:** a matched family of ornamental banner plates (crimson + gold, distressed italic type) used as page/section titles across the public pages (e.g. "About Me", "Lore", "Stream Rules").
+- **Mascot / reaction set:** a library of chibi animated emotes used tastefully for cursor/mascot, empty/loading/404 states, and hover reactions. All decorative motion respects `prefers-reduced-motion`.
+- **Palette:** crimson (`#B01C1C`–`#D42E2E`), gold (`#E8B44A`), obsidian (`#121218`–`#1A1A22`), electric blue (`#2436E8`). Per-member accent is driven by `members.themeAccentHex`.
+- **Delivery & performance:** raster art is served as sized `webp`/`avif` variants; animated emotes as `webp`/sprite rather than raw multi-MB GIFs. Preserve artist attribution (`artworks.artistName` / `artistSocialUrl`).
 
 ### NFR-3: Architecture, Resilience & Security
 
