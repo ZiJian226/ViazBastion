@@ -39,9 +39,13 @@ add_executable(viaz-bastion
 
 target_include_directories(viaz-bastion PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
+    ${SQLite3_INCLUDE_DIRS}
 )
 
 target_link_libraries(viaz-bastion PRIVATE
     Drogon::Drogon
-    SQLite3::SQLite3
 )
+
+# Link SQLite3 explicitly with -lsqlite3 so all sqlite3_* symbols resolve
+# regardless of whether FindSQLite3 produced a usable imported target.
+target_link_libraries(viaz-bastion PRIVATE sqlite3)

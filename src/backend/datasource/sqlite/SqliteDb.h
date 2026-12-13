@@ -41,7 +41,7 @@ public:
     bool execute(const std::string &sql, Args... args) const {
         sqlite3_stmt *stmt = prepare(sql);
         int idx = 1;
-        (bindParam(stmt, idx++, args), ...);
+        (bindParam(stmt, idx, args), ...);
         int rc = sqlite3_step(stmt);
         sqlite3_finalize(stmt);
         if (rc == SQLITE_DONE) return false;
@@ -54,7 +54,7 @@ public:
     void query(const std::string &sql, Callback &&callback, Args... args) const {
         sqlite3_stmt *stmt = prepare(sql);
         int idx = 1;
-        (bindParam(stmt, idx++, args), ...);
+        (bindParam(stmt, idx, args), ...);
         while (true) {
             int rc = sqlite3_step(stmt);
             if (rc == SQLITE_ROW) {
