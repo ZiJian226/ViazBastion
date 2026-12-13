@@ -128,15 +128,25 @@ int main() {
             owner->createdAt = std::to_string(std::time(nullptr));
             userRepo->save(*owner);
 
-            // Seed the Owner member profile
-            auto ownerProfile = std::make_shared<domain::MemberProfile>();
-            ownerProfile->slug = "owner";
-            ownerProfile->displayName = "Owner";
-            ownerProfile->organizationRole =
-                domain::OrganizationRole::OWNER;
-            ownerProfile->specialty = domain::Specialty::VTUBER;
-            ownerProfile->displayOrder = 0;
-            memberRepo->save(*ownerProfile);
+            // Seed the Owner member profile (idempotent: check if any OWNER member already exists)
+            auto allMembers = memberRepo->findAll();
+            bool ownerMemberExists = false;
+            for (const auto &m : allMembers) {
+                if (m->organizationRole == domain::OrganizationRole::OWNER) {
+                    ownerMemberExists = true;
+                    break;
+                }
+            }
+            if (!ownerMemberExists) {
+                auto ownerProfile = std::make_shared<domain::MemberProfile>();
+                ownerProfile->slug = "owner";
+                ownerProfile->displayName = "Owner";
+                ownerProfile->organizationRole =
+                    domain::OrganizationRole::OWNER;
+                ownerProfile->specialty = domain::Specialty::VTUBER;
+                ownerProfile->displayOrder = 0;
+                memberRepo->save(*ownerProfile);
+            }
 
             // Seed default site settings
             auto settings = std::make_shared<domain::SiteSettings>();
