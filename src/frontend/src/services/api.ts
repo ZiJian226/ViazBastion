@@ -35,12 +35,15 @@ export interface MemberSummary {
   displayName: string;
   specialty: Specialty;
   organizationRole: OrganizationRole;
+  avatarUrl: string;
+  themeAccentHex?: string;
 }
 
 export interface MemberProfile extends MemberSummary {
   bio: string;
   tiktokUrl: string;
-  avatarKey: string;
+  avatarUrl: string;
+  cutInEyesUrl: string;
   themeAccentHex: string;
 }
 

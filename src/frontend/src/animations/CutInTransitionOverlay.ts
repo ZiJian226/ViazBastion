@@ -11,14 +11,41 @@ import { h, isReducedMotion } from '../components/dom.ts';
  *   4. Backdrop Collapse  - backdrop collapses back to the center line.
  *   5. Cut-In Exit      - torn-paper cut-in wipes closed L->R.
  *   6. Interactive Ready  - pointer events unlock on the revealed page.
+ *
+ * The eye graphic is a `<video muted playsinline>` picked at random from the
+ * candidate clips (default: 5 placeholder clips; swap in `cutInEyesUrl` via
+ * `setEyeClipCandidates` once Object Storage assets are available). A static
+ * SVG placeholder eye is the fallback when video is blocked or unavailable.
  */
 export interface CutInTransitionOverlay {
   element: HTMLElement;
   run(swapRoute: () => void | Promise<void>): Promise<void>;
+  setEyeClipCandidates(urls: string[]): void;
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CLIP_ID = 'vb-cutin-clip';
+
+export const DEFAULT_EYE_CLIPS: readonly string[] = [
+  '/assets/cutin-eyes/placeholder-1.mp4',
+  '/assets/cutin-eyes/placeholder-2.mp4',
+  '/assets/cutin-eyes/placeholder-3.mp4',
+  '/assets/cutin-eyes/placeholder-4.mp4',
+  '/assets/cutin-eyes/placeholder-5.mp4',
+];
+
+let eyeClipCandidates: string[] = [...DEFAULT_EYE_CLIPS];
+
+export function setEyeClipCandidates(urls: string[]): void {
+  eyeClipCandidates = [...DEFAULT_EYE_CLIPS, ...urls.filter((url) => url !== '')];
+}
+
+function randomCandidate(): string | null {
+  if (eyeClipCandidates.length === 0) {
+    return null;
+  }
+  return eyeClipCandidates[Math.floor(Math.random() * eyeClipCandidates.length)] ?? null;
+}
 
 function tornSlitPoints(): string {
   // Jagged diagonal band across the middle of the 100x100 viewBox.
@@ -28,10 +55,7 @@ function tornSlitPoints(): string {
   ].join(' ');
 }
 
-function createEyesLayer(): { layer: HTMLElement; graphic: SVGSVGElement } {
-  const layer = h('div', 'absolute inset-0');
-  // localName-based SVG construction keeps the <clipPath> in the DOM spec tree,
-  // and the CSS wrapper clip animates the L->R wipe (Steps 1 and 5).
+function buildSlitSvg(): { svg: SVGSVGElement; group: SVGGElement } {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 100 100');
   svg.setAttribute('preserveAspectRatio', 'none');
@@ -49,15 +73,20 @@ function createEyesLayer(): { layer: HTMLElement; graphic: SVGSVGElement } {
 
   const group = document.createElementNS(SVG_NS, 'g');
   group.setAttribute('clip-path', `url(#${CLIP_ID})`);
+  svg.append(group);
+  return { svg, group };
+}
 
-  // TODO(asset): replace this placeholder eyes graphic with the member
-  // `cutInEyesKey` image from Object Storage once seeded.
+function drawPlaceholderEyes(group: SVGGElement): void {
+  const crimson = getComputedStyle(document.documentElement)
+    .getPropertyValue('--vb-accent')
+    .trim() || '#B01C1C';
   const band = document.createElementNS(SVG_NS, 'rect');
   band.setAttribute('x', '0');
   band.setAttribute('y', '30');
   band.setAttribute('width', '100');
   band.setAttribute('height', '40');
-  band.setAttribute('fill', 'var(--vb-accent)');
+  band.setAttribute('fill', crimson);
   group.append(band);
 
   for (const centerX of ['38', '62']) {
@@ -72,12 +101,9 @@ function createEyesLayer(): { layer: HTMLElement; graphic: SVGSVGElement } {
     iris.setAttribute('cx', centerX);
     iris.setAttribute('cy', '50');
     iris.setAttribute('r', '2.6');
-    iris.setAttribute('fill', 'var(--vb-bg)');
+    iris.setAttribute('fill', '#121218');
     group.append(iris);
   }
-  svg.append(group);
-  layer.append(svg);
-  return { layer, graphic: svg };
 }
 
 export function createCutInTransitionOverlay(): CutInTransitionOverlay {
@@ -89,11 +115,20 @@ export function createCutInTransitionOverlay(): CutInTransitionOverlay {
   backdrop.style.transform = 'scaleY(0)';
   element.append(backdrop);
 
-  const { layer: eyesLayer, graphic } = createEyesLayer();
+  const { svg, group } = buildSlitSvg();
+  const eyesLayer = h('div', 'absolute inset-0');
   eyesLayer.style.clipPath = 'inset(0% 100% 0% 0%)';
+  eyesLayer.append(svg);
   element.append(eyesLayer);
 
   let active: Promise<void> | null = null;
+
+  function showPlaceholder(): void {
+    while (group.firstElementChild !== null) {
+      group.removeChild(group.firstElementChild);
+    }
+    drawPlaceholderEyes(group);
+  }
 
   async function runSequence(swapRoute: () => void | Promise<void>): Promise<void> {
     const reduced = isReducedMotion();
@@ -105,9 +140,32 @@ export function createCutInTransitionOverlay(): CutInTransitionOverlay {
     document.documentElement.classList.add('vb-cutin-active');
     backdrop.style.transform = 'scaleY(0)';
     eyesLayer.style.clipPath = 'inset(0% 100% 0% 0%)';
+    showPlaceholder();
 
     try {
       // Step 1: Cut-In Reveal (L->R slit open + eyes parallax drift).
+      const candidate = reduced ? null : randomCandidate();
+      if (candidate !== null) {
+        const video = document.createElement('video');
+        video.muted = true;
+        video.playsInline = true;
+        video.src = candidate;
+        video.setAttribute('aria-label', 'Cut-in eyes');
+        video.className = 'h-full w-full';
+        video.style.clipPath = `url(#${CLIP_ID})`;
+        video.style.display = 'block';
+        video.onerror = () => {
+          showPlaceholder();
+        };
+        while (group.firstElementChild !== null) {
+          group.removeChild(group.firstElementChild);
+        }
+        group.append(video);
+        void video.play().catch(() => {
+          // Autoplay blocked: placeholder remains.
+        });
+      }
+
       await Promise.all([
         anime({
           targets: eyesLayer,
@@ -116,7 +174,7 @@ export function createCutInTransitionOverlay(): CutInTransitionOverlay {
           easing: 'easeInOutQuad',
         }).finished,
         anime({
-          targets: graphic,
+          targets: svg,
           translateX: [-14, 0],
           duration: wipeMs,
           easing: 'easeOutQuad',
@@ -154,12 +212,14 @@ export function createCutInTransitionOverlay(): CutInTransitionOverlay {
       element.classList.add('hidden');
       element.style.pointerEvents = 'none';
       document.documentElement.classList.remove('vb-cutin-active');
+      showPlaceholder();
       active = null;
     }
   }
 
   return {
     element,
+    setEyeClipCandidates,
     run(swapRoute: () => void | Promise<void>): Promise<void> {
       active ??= runSequence(swapRoute);
       return active;

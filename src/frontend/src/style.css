@@ -3,16 +3,18 @@
 /* ViazBastion theme tokens — exact values from .ai/handover/THEME_AND_SEEDS.md. */
 :root {
   /* === Core Lore & Art-Ref Palette === */
-  --vb-crimson: #C01830;        /* Blood-moon crimson (jabot, cape, wolf hair streak) */
-  --vb-crimson-bright: #DC2638; /* Active blood-sigil highlight & hover flare */
+  --vb-crimson: #B01C1C;        /* Blood-moon crimson base (SPEC NFR-2b) */
+  --vb-crimson-bright: #D42E2E; /* Active blood-sigil highlight & hover flare */
   --vb-crimson-deep: #701020;   /* Blood-rite shadow & recessed crimson trim */
 
-  --vb-gold: #F0C068;           /* Golden divine glow (chest sealing-rite crack core) */
+  --vb-gold: #E8B44A;           /* Gold ornamental accent (SPEC NFR-2b) */
   --vb-gold-muted: #C89B3C;     /* Antique filigree & Bastion war-banner brass */
 
-  --vb-obsidian: #09090D;       /* Obsidian-black Bastion stone & chest gem core */
-  --vb-obsidian-elevated: #14151C; /* Elevated stone surface */
+  --vb-obsidian: #121218;       /* Obsidian-black Bastion stone (SPEC NFR-2b) */
+  --vb-obsidian-elevated: #1A1A22; /* Elevated stone surface */
   --vb-obsidian-muted: #202028; /* Wolf cloak charcoal & etched armor plate */
+
+  --vb-electric-blue: #2436E8;  /* Electric blue highlight (SPEC NFR-2b) */
 
   --vb-twilight: #4A5E88;       /* Smouldering twilight sky & slate-blue garment base */
   --vb-twilight-teal: #2890A0;  /* Northern twilight teal (alternate form robes) */
@@ -59,6 +61,7 @@
   --color-vb-silver: var(--vb-silver);
   --color-vb-crimson: var(--vb-crimson);
   --color-vb-gold: var(--vb-gold);
+  --color-vb-electric-blue: var(--vb-electric-blue);
 }
 
 body {
@@ -81,4 +84,82 @@ body {
   .vb-motion-overlay {
     display: none !important;
   }
+}
+
+/* === Banner-plate section header (CSS/SVG ornamental stand-in for PNG plates) === */
+.vb-banner-plate {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border: 1px solid var(--vb-crimson);
+  border-top: 3px solid var(--vb-crimson);
+  border-bottom: 3px solid var(--vb-crimson);
+  background: var(--vb-obsidian-elevated);
+  color: var(--vb-frost);
+}
+.vb-banner-plate__mark {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: var(--vb-gold);
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+}
+.vb-banner-plate__rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--vb-gold), transparent);
+  margin: 0 10px;
+}
+.vb-banner-plate__title {
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vb-gold);
+}
+.vb-banner-plate[accent] {
+  border-color: var(--vb-accent-dynamic, var(--vb-crimson));
+}
+.vb-banner-plate[accent] .vb-banner-plate__title {
+  color: var(--vb-accent-dynamic, var(--vb-gold));
+}
+.vb-banner-plate[accent] .vb-banner-plate::before {
+  background: var(--vb-accent-dynamic, var(--vb-gold));
+}
+
+/* === Member avatar placeholder (styled stand-in when avatarUrl is "") === */
+.vb-avatar-placeholder {
+  position: relative;
+  width: 100%;
+  padding-top: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--vb-obsidian-muted);
+  border: 2px dashed var(--vb-border);
+  color: var(--vb-silver);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.25;
+}
+.vb-avatar-placeholder img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.vb-avatar-placeholder.vb-avatar-accented {
+  border-style: solid;
+  border-color: var(--vb-avatar-accent, var(--vb-crimson));
+}
+.vb-card-accented {
+  border-color: var(--vb-card-accent, var(--vb-crimson));
 }
