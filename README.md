@@ -3,7 +3,8 @@
 An unofficial organization web hub for a VTuber-led creative community: a public
 showcase of the lead creator, a support team of voice actors, artists, and co-op
 companions, and community fan works. It pairs a C++ REST API with an animated
-single-page frontend, and is built to run on an Oracle Cloud Always Free VM.
+single-page frontend, and is built to run on an Oracle Cloud Always Free VM
+using an embedded SQLite database on a persistent volume.
 
 The project uses generic role identifiers throughout its code and schemas —
 `Owner`, `Staff`, `PublicViewer` — and keeps all creator/character content in
@@ -12,7 +13,7 @@ seed data and CMS records rather than in source.
 - **Specification:** [`docs/SPEC.md`](docs/SPEC.md) — functional (`FR-1`–`FR-5`) and
   non-functional (`NFR-1`–`NFR-3`) requirements, data collections.
 - **Architecture:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — topology, the
-  C++ layered design, NoSQL DDL, and sequence flows.
+  C++ layered design, SQLite DDL, and sequence flows.
 
 ## Features
 
@@ -32,7 +33,7 @@ seed data and CMS records rather than in source.
 | :------------- | :----------------------------------------------------------------------------- |
 | Backend        | C++20 + [Drogon](https://github.com/drogonframework/drogon) 1.9.11 (REST/JSON) |
 | Frontend       | TypeScript + Vite 6 + Tailwind CSS 4 + anime.js 3                              |
-| Database       | Oracle Cloud NoSQL (Always Free)                                               |
+| Database       | SQLite 3 (embedded, direct C API) on a persistent volume                       |
 | Object storage | Oracle Cloud Object Storage (S3-compatible, `ap-singapore-1`)                  |
 | Auth           | Google OAuth 2.0 + email/password, HttpOnly JWT cookies                        |
 | Email          | OCI SMTP                                                                       |
@@ -40,7 +41,7 @@ seed data and CMS records rather than in source.
 
 The backend follows a strict layered architecture — `Presentation` (Drogon
 controllers/filters) → `Domain` (entities, use cases, ports) → `Datasource`
-(Oracle NoSQL, S3, SMTP adapters). The domain layer has no framework or SDK
+(SQLite, S3, SMTP adapters). The domain layer has no framework or SDK
 dependencies.
 
 ## Repository layout
@@ -96,6 +97,17 @@ secrets, or SMTP passwords.
 docker build -f deploy/docker/backend.Dockerfile -t viazbastion-backend .
 docker run --rm -p 8080:8080 viazbastion-backend
 curl http://127.0.0.1:8080/api/health   # -> {"status":"ok"}
+```
+
+The backend opens the SQLite file at `DATABASE_PATH` (default `./viazbastion.db`),
+creating the parent directory if needed. The run above keeps the database inside
+the container, so it is discarded on exit. To persist it, mount a writable volume
+and point `DATABASE_PATH` at it — this mirrors the Kubernetes PVC in
+`deploy/k8s/db-pvc.yaml`:
+
+```bash
+docker run --rm -p 8080:8080 -v "$(pwd)/data:/data" \
+  -e DATABASE_PATH=/data/viazbastion.db viazbastion-backend
 ```
 
 ### Frontend (dev server)
