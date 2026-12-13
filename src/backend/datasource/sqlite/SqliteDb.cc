@@ -1,11 +1,26 @@
 #include "datasource/sqlite/SqliteDb.h"
 
+#include <filesystem>
 #include <stdexcept>
 #include <string>
 
 namespace datasource {
 
 SqliteDb::SqliteDb(const std::string &dbPath) {
+    // Ensure the parent directory exists and is usable. SQLite can create the
+    // database FILE (SQLITE_OPEN_CREATE) but not missing parent DIRECTORIES, so
+    // a path like /data/viazbastion.db fails if /data is absent. Create it.
+    try {
+        std::filesystem::path p(dbPath);
+        if (p.has_parent_path() && !p.parent_path().empty()) {
+            std::filesystem::create_directories(p.parent_path());
+        }
+    } catch (const std::exception &e) {
+        throw std::runtime_error(
+            "Failed to prepare SQLite directory for '" + dbPath + "': " + e.what() +
+            " (the DATABASE_PATH directory must be writable — mount a volume there)");
+    }
+
     int rc = sqlite3_open_v2(dbPath.c_str(), &db_,
                              SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX,
                              nullptr);
