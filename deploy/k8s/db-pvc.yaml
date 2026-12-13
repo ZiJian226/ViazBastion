@@ -1,0 +1,32 @@
+# Persistent storage for the SQLite database file (SPEC §2, ARCHITECTURE §1/§5).
+#
+# The backend reads DATABASE_PATH=/data/viazbastion.db. SQLite is a SINGLE-WRITER
+# embedded database, so exactly one backend pod may open this volume at a time
+# (see the replicas: 1 / strategy: Recreate contract in backend-deployment.yaml).
+#
+# ReadWriteOnce is correct: the volume is mounted by one node. K3s ships the
+# `local-path` provisioner (node-local directory, dynamic provisioning), which is
+# the default StorageClass on a single-node Always Free VM.
+#
+# The backend REQUIRES this volume: it exits with "unable to open database file"
+# when the DATABASE_PATH directory is not writable (see .ai/handover/STATE.md).
+# Never remove this claim while data must be retained — deleting it deletes the DB.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: viazbastion-db
+  namespace: viazbastion
+  labels:
+    app.kubernetes.io/name: viazbastion-db
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: viazbastion
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      # Small on purpose: text-only metadata (users, profiles, commissions,
+      # artwork rows). Media lives in Oracle Object Storage, not in SQLite.
+      # local-path has no online resize guarantee — raise this deliberately.
+      storage: 2Gi
