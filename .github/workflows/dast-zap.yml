@@ -45,7 +45,11 @@ jobs:
           set -euo pipefail
           docker network create vbnet
 
-          docker run -d --name backend  --network vbnet --network-alias backend  viazbastion-backend:ci
+          # Backend needs a writable dir for its SQLite DB (DATABASE_PATH). Mount a
+          # tmpfs at /data (ephemeral is fine for a scan) and point the DB there.
+          docker run -d --name backend  --network vbnet --network-alias backend \
+            -e DATABASE_PATH=/data/viazbastion.db --tmpfs /data:uid=10001,gid=10001 \
+            viazbastion-backend:ci
           docker run -d --name frontend --network vbnet --network-alias frontend viazbastion-frontend:ci
 
           # Local ingress mirrors deploy/k8s/caddy-ingress.yaml routing over
