@@ -8,6 +8,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # Drogon C++20 application framework: https://github.com/drogonframework/drogon
 find_package(Drogon REQUIRED)
 
+# SQLite3 - required for our custom SqliteDb wrapper (Drogon built without -DBUILD_SQLITE=ON)
+find_package(SQLite3 REQUIRED)
+
 add_executable(viaz-bastion
     main.cc
     util/JwtUtil.cc
@@ -24,12 +27,12 @@ add_executable(viaz-bastion
     domain/usecases/ApproveStaffRegistration.cc
     domain/usecases/SubmitFanArt.cc
     domain/usecases/ModerateArtwork.cc
-    datasource/nosql/OciNoSqlClient.cc
-    datasource/nosql/OracleNoSqlUserRepository.cc
-    datasource/nosql/OracleNoSqlMemberRepository.cc
-    datasource/nosql/OracleNoSqlCommissionRepository.cc
-    datasource/nosql/OracleNoSqlArtworkRepository.cc
-    datasource/nosql/OracleNoSqlSiteSettingsRepository.cc
+    datasource/sqlite/SqliteDb.cc
+    datasource/sqlite/SqliteUserRepository.cc
+    datasource/sqlite/SqliteMemberRepository.cc
+    datasource/sqlite/SqliteCommissionRepository.cc
+    datasource/sqlite/SqliteArtworkRepository.cc
+    datasource/sqlite/SqliteSiteSettingsRepository.cc
     datasource/s3/OracleS3StorageAdapter.cc
     datasource/smtp/OciSmtpEmailAdapter.cc
 )
@@ -40,4 +43,5 @@ target_include_directories(viaz-bastion PRIVATE
 
 target_link_libraries(viaz-bastion PRIVATE
     Drogon::Drogon
+    SQLite3::SQLite3
 )

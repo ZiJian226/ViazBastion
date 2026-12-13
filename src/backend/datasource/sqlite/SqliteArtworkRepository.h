@@ -6,15 +6,15 @@
 
 #include "domain/entities/Artwork.h"
 #include "domain/ports/IArtworkRepository.h"
-
-#include "datasource/nosql/OciNoSqlClient.h"
+#include "datasource/sqlite/SqliteDb.h"
 
 namespace datasource {
 
-class OracleNoSqlArtworkRepository : public domain::IArtworkRepository {
+// SQLite implementation of domain::IArtworkRepository.
+class SqliteArtworkRepository : public domain::IArtworkRepository {
 public:
-    OracleNoSqlArtworkRepository();
-    ~OracleNoSqlArtworkRepository() override = default;
+    explicit SqliteArtworkRepository(const std::string &dbPath);
+    ~SqliteArtworkRepository() override = default;
 
     std::vector<std::shared_ptr<domain::Artwork>> findByStatus(
         domain::ArtworkStatus status) override;
@@ -24,11 +24,9 @@ public:
                           bool isFeatured) override;
 
 private:
-    std::shared_ptr<OciNoSqlClient> client_;
-    std::string tableName_ = "artworks";
+    std::shared_ptr<SqliteDb> db_;
 
-    std::shared_ptr<domain::Artwork> rowToArtwork(const std::string &json);
-    std::string artworkToJson(const domain::Artwork &artwork);
+    std::shared_ptr<domain::Artwork> rowToArtwork(sqlite3_stmt *stmt) const;
 };
 
 }  // namespace datasource
