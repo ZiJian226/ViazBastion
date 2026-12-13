@@ -141,9 +141,8 @@ void AuthController::registerStaff(
     const drogon::HttpRequestPtr &req,
     std::function<void(const drogon::HttpResponsePtr &)> &&callback) {
     // FR-1.2: Prospective Staff self-registration. Creates a PENDING account
-    // that cannot log in until Owner approval (FR-1.3).
-    const std::string secret = getEnvOrDefault("JWT_SECRET", "");
-    const std::string issuer = getEnvOrDefault("JWT_ISSUER", "viazbastion");
+    // that cannot log in until Owner approval (FR-1.3). No session JWT is issued
+    // here — a PENDING account cannot authenticate — so JWT config is not read.
 
     std::string body;
     if (req->body().length() > 0)
