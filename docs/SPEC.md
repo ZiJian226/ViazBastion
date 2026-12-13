@@ -18,12 +18,12 @@
 
 ## 2. Technology Stack & Infrastructure (Free-Tier Optimized)
 
-- **Backend Framework:** **C++20 with Drogon** (RESTful JSON API, JWT/OAuth verification, S3 presigned URL generation, NoSQL data access).
+- **Backend Framework:** **C++20 with Drogon** (RESTful JSON API, JWT/OAuth verification, S3 presigned URL generation, SQLite data access via Drogon's built-in ORM).
 - **Frontend Stack:** Decoupled SPA (**TypeScript + Vite + Tailwind CSS + AnimeJS**) served as static assets or via reverse proxy, consuming JSON from the Drogon C++ backend.
 - **Animation Engine:** **AnimeJS** (driving the initial ZZZ-style staggered panel intro and global Persona 5-style cut-in page transitions).
 - **Containerization & Orchestration:** **Docker + Kubernetes (K3s / lightweight K8s)** on **Oracle Cloud Always Free VM** for high-resilience container orchestration.
 - **Reverse Proxy & TLS:** **Caddy** configured with **No-IP Free Dynamic DNS** (`viazbastion.ddns.net`) and automated Let's Encrypt HTTPS.
-- **Database:** **Oracle Cloud NoSQL Database** (Always Free tier) for document/table storage of users, profiles, commission showcases, and fan-art metadata.
+- **Database:** **SQLite** (embedded, single-file) for storage of users, profiles, commission showcases, and fan-art metadata. The database file lives on a **persistent volume** (Kubernetes PVC / Docker named volume), never inside the container image, so data survives pod restarts and image redeploys. Accessed via Drogon's built-in SQLite ORM.
 - **Object Storage:** **Oracle Cloud Object Storage (S3-Compatible API)** in `ap-singapore-1` for VTuber model references, character cut-in assets, and approved fan-art.
 - **Email / Notifications:** **Oracle Cloud Infrastructure (OCI) SMTP** (`oraclecloud.com`) for account approval and password reset emails.
 - **Authentication:** **Google OAuth 2.0** + local email/password fallback with HttpOnly secure JWT cookies.
@@ -40,18 +40,13 @@ APP_URL=https://viazbastion.ddns.net
 CADDY_HOST=viazbastion.ddns.net
 CADDY_EMAIL=makotoazusa226@gmail.com
 
-# Oracle Cloud NoSQL
-OCI_NOSQL_REGION=ap-singapore-1
-OCI_NOSQL_ENDPOINT=                      # optional; derived from region if blank
-OCI_NOSQL_COMPARTMENT_ID=<compartment-ocid>
-# OCI API-key signing (RSA-SHA256) for NoSQL Data Plane REST calls.
-# Generate under Identity > your user > API Keys. Blank = datasource offline mode.
-OCI_TENANCY_ID=<tenancy-ocid>
-OCI_USER_ID=<user-ocid>
-OCI_KEY_FINGERPRINT=<api-key-fingerprint>
-OCI_PRIVATE_KEY_PEM=<pem-private-key-contents>
+# Database (SQLite, single file on a persistent volume)
+# In containers this path MUST point inside a mounted persistent volume
+# (K8s PVC / Docker named volume), e.g. /data/viazbastion.db — never a path
+# inside the image, or data is lost on redeploy.
+DATABASE_PATH=/data/viazbastion.db
 
-# Oracle Object Storage (S3-Compatible)
+# Oracle Object Storage (S3-Compatible) — still used for image/media assets
 OBJECT_STORAGE_REGION=ap-singapore-1
 OBJECT_STORAGE_NAMESPACE=axgvnyyileyb
 OBJECT_STORAGE_BUCKET=viazbastion-media
@@ -142,13 +137,19 @@ OWNER_SEED_PASSWORD=<strong-owner-password>   # hashed with Argon2id on first bo
 
 ### NFR-3: Architecture, Resilience & Security
 
-- **Layered Backend Architecture:** Enforce strict separation in C++ (`Presentation / Controllers` -> `Domain / UseCases & Entities` -> `Datasource / Oracle NoSQL & S3 Adapters`).
+- **Layered Backend Architecture:** Enforce strict separation in C++ (`Presentation / Controllers` -> `Domain / UseCases & Entities` -> `Datasource / SQLite & S3 Adapters`).
 - **Deployment Resilience:** Package the Drogon C++ binary and static frontend into multi-stage Docker images deployed on Kubernetes with liveness/readiness probes and persistent config maps/secrets.
 - **Security:** Validate all uploaded fan-art MIME types and file sizes before generating Oracle Object Storage uploads; sanitize all user-submitted text inputs.
 
 ---
 
-## 6. NoSQL Data Collections (Oracle Cloud NoSQL)
+## 6. Data Model (SQLite tables)
+
+> Stored in the single SQLite database file (`DATABASE_PATH`). Field names are the
+> API/DTO camelCase contract; physical columns use snake_case (see
+> `docs/ARCHITECTURE.md` §3 for the SQLite DDL). Array fields
+> (`showcaseTiktokUrls`, `featuredTiktokUrls`) are persisted as JSON text (`TEXT`)
+> and parsed in the Domain layer.
 
 1. **`users`:** `{ userId (PK), email, passwordHash, googleSub, role ("OWNER"|"STAFF"), status ("PENDING"|"ACTIVE"|"SUSPENDED"), memberSlug, createdAt }`
 2. **`members`:** `{ slug (PK), displayName, organizationRole ("OWNER"|"STAFF"), specialty ("VTUBER"|"VOICE_ACTOR"|"ARTIST"|"COOP"), tiktokUrl, bio, avatarKey, cutInEyesKey, themeAccentHex, displayOrder }`
