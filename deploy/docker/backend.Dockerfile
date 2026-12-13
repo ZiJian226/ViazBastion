@@ -24,6 +24,7 @@ RUN apt-get update \
         libbrotli-dev \
         libc-ares-dev \
         libjsoncpp-dev \
+        libsqlite3-dev \
         libssl-dev \
         uuid-dev \
         zlib1g-dev \
@@ -69,6 +70,7 @@ RUN apt-get update \
         libbrotli1 \
         libc-ares2 \
         libjsoncpp25 \
+        libsqlite3-0 \
         libssl3t64 \
         libuuid1 \
         libstdc++6 \

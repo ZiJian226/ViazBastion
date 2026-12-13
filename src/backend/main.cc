@@ -19,12 +19,11 @@
 #include "domain/usecases/ModerateArtwork.h"
 #include "domain/usecases/SubmitFanArt.h"
 
-#include "datasource/nosql/OciNoSqlClient.h"
-#include "datasource/nosql/OracleNoSqlArtworkRepository.h"
-#include "datasource/nosql/OracleNoSqlCommissionRepository.h"
-#include "datasource/nosql/OracleNoSqlMemberRepository.h"
-#include "datasource/nosql/OracleNoSqlSiteSettingsRepository.h"
-#include "datasource/nosql/OracleNoSqlUserRepository.h"
+#include "datasource/sqlite/SqliteUserRepository.h"
+#include "datasource/sqlite/SqliteMemberRepository.h"
+#include "datasource/sqlite/SqliteCommissionRepository.h"
+#include "datasource/sqlite/SqliteArtworkRepository.h"
+#include "datasource/sqlite/SqliteSiteSettingsRepository.h"
 #include "datasource/s3/OracleS3StorageAdapter.h"
 #include "datasource/smtp/OciSmtpEmailAdapter.h"
 
@@ -55,9 +54,7 @@ int main() {
     const std::string ownerSeedEmail = envOrDefault("OWNER_SEED_EMAIL", "");
     const std::string ownerSeedPassword = envOrDefault("OWNER_SEED_PASSWORD", "");
 
-    const std::string nosqlRegion = envOrDefault("OCI_NOSQL_REGION", "ap-singapore-1");
-    const std::string nosqlCompartmentId =
-        envOrDefault("OCI_NOSQL_COMPARTMENT_ID", "");
+    const std::string databasePath = envOrDefault("DATABASE_PATH", "./viazbastion.db");
 
     const std::string objectStorageRegion = envOrDefault("OBJECT_STORAGE_REGION", "ap-singapore-1");
     const std::string objectStorageNamespace =
@@ -83,8 +80,6 @@ int main() {
     (void)jwtAccessTtl;
     (void)ownerSeedEmail;
     (void)ownerSeedPassword;
-    (void)nosqlRegion;
-    (void)nosqlCompartmentId;
     (void)objectStorageRegion;
     (void)objectStorageNamespace;
     (void)objectStorageBucket;
@@ -97,16 +92,16 @@ int main() {
     (void)smtpPassword;
     (void)emailFrom;
 
-    // Datasource adapters (backed by OCI NoSQL / S3 / SMTP).
-    auto userRepo = std::make_shared<datasource::OracleNoSqlUserRepository>();
+    // Datasource adapters (backed by SQLite / S3 / SMTP).
+    auto userRepo = std::make_shared<datasource::SqliteUserRepository>(databasePath);
     auto memberRepo =
-        std::make_shared<datasource::OracleNoSqlMemberRepository>();
+        std::make_shared<datasource::SqliteMemberRepository>(databasePath);
     auto commissionRepo =
-        std::make_shared<datasource::OracleNoSqlCommissionRepository>();
+        std::make_shared<datasource::SqliteCommissionRepository>(databasePath);
     auto artworkRepo =
-        std::make_shared<datasource::OracleNoSqlArtworkRepository>();
+        std::make_shared<datasource::SqliteArtworkRepository>(databasePath);
     auto settingsRepo =
-        std::make_shared<datasource::OracleNoSqlSiteSettingsRepository>();
+        std::make_shared<datasource::SqliteSiteSettingsRepository>(databasePath);
     auto storage = std::make_shared<datasource::OracleS3StorageAdapter>();
     auto mail = std::make_shared<datasource::OciSmtpEmailAdapter>();
 

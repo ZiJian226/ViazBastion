@@ -6,15 +6,15 @@
 
 #include "domain/entities/MemberProfile.h"
 #include "domain/ports/IMemberRepository.h"
-
-#include "datasource/nosql/OciNoSqlClient.h"
+#include "datasource/sqlite/SqliteDb.h"
 
 namespace datasource {
 
-class OracleNoSqlMemberRepository : public domain::IMemberRepository {
+// SQLite implementation of domain::IMemberRepository.
+class SqliteMemberRepository : public domain::IMemberRepository {
 public:
-    OracleNoSqlMemberRepository();
-    ~OracleNoSqlMemberRepository() override = default;
+    explicit SqliteMemberRepository(const std::string &dbPath);
+    ~SqliteMemberRepository() override = default;
 
     std::shared_ptr<domain::MemberProfile> findBySlug(
         const std::string &slug) override;
@@ -25,11 +25,9 @@ public:
     void remove(const std::string &slug) override;
 
 private:
-    std::shared_ptr<OciNoSqlClient> client_;
-    std::string tableName_ = "members";
+    std::shared_ptr<SqliteDb> db_;
 
-    std::shared_ptr<domain::MemberProfile> rowToMember(const std::string &json);
-    std::string memberToJson(const domain::MemberProfile &profile);
+    std::shared_ptr<domain::MemberProfile> rowToMember(sqlite3_stmt *stmt) const;
 };
 
 }  // namespace datasource

@@ -6,15 +6,15 @@
 
 #include "domain/entities/Commission.h"
 #include "domain/ports/ICommissionRepository.h"
-
-#include "datasource/nosql/OciNoSqlClient.h"
+#include "datasource/sqlite/SqliteDb.h"
 
 namespace datasource {
 
-class OracleNoSqlCommissionRepository : public domain::ICommissionRepository {
+// SQLite implementation of domain::ICommissionRepository.
+class SqliteCommissionRepository : public domain::ICommissionRepository {
 public:
-    OracleNoSqlCommissionRepository();
-    ~OracleNoSqlCommissionRepository() override = default;
+    explicit SqliteCommissionRepository(const std::string &dbPath);
+    ~SqliteCommissionRepository() override = default;
 
     std::shared_ptr<domain::Commission> findById(
         const std::string &commissionId) override;
@@ -25,11 +25,11 @@ public:
     void remove(const std::string &commissionId) override;
 
 private:
-    std::shared_ptr<OciNoSqlClient> client_;
-    std::string tableName_ = "commissions";
+    std::shared_ptr<SqliteDb> db_;
 
-    std::shared_ptr<domain::Commission> rowToCommission(const std::string &json);
-    std::string commissionToJson(const domain::Commission &commission);
+    std::shared_ptr<domain::Commission> rowToCommission(sqlite3_stmt *stmt) const;
+    std::string serializeTiktokUrls(const std::vector<std::string> &urls) const;
+    std::vector<std::string> deserializeTiktokUrls(const std::string &json) const;
 };
 
 }  // namespace datasource
