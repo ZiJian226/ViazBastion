@@ -50,6 +50,16 @@ drogon::HttpResponsePtr jsonResponse(int statusCode,
     return resp;
 }
 
+std::string buildUrlSafe(const std::shared_ptr<domain::IObjectStorageGateway> &gateway,
+                         const std::string &key) {
+    if (key.empty()) return "";
+    try {
+        return gateway->buildPublicUrl(key);
+    } catch (...) {
+        return "";
+    }
+}
+
 }  // namespace
 
 void RosterController::getPublicRoster(
@@ -58,6 +68,7 @@ void RosterController::getPublicRoster(
     (void)req;
     auto &services = AppServices::instance();
     auto members = services.memberRepo->findAll();
+    auto gateway = services.storage;
 
     std::ostringstream oss;
     oss << "[";
@@ -78,7 +89,9 @@ void RosterController::getPublicRoster(
         oss << "\",";
         oss << "\"organizationRole\":\"";
         oss << (m->organizationRole == domain::OrganizationRole::OWNER ? "OWNER" : "STAFF");
-        oss << "\"}";
+        oss << "\",";
+        oss << "\"avatarUrl\":\"" << buildUrlSafe(gateway, m->avatarKey) << "\"";
+        oss << "}";
     }
     oss << "]";
 
@@ -100,6 +113,7 @@ void RosterController::getMemberProfile(
         callback(jsonResponse(404, R"({"error":"member not found"})"));
         return;
     }
+    auto gateway = services.storage;
 
     std::ostringstream oss;
     oss << "{";
@@ -118,7 +132,8 @@ void RosterController::getMemberProfile(
     oss << "\",";
     oss << "\"bio\":\"" << member->bio << "\",";
     oss << "\"tiktokUrl\":\"" << member->tiktokUrl << "\",";
-    oss << "\"avatarKey\":\"" << member->avatarKey << "\",";
+    oss << "\"avatarUrl\":\"" << buildUrlSafe(gateway, member->avatarKey) << "\",";
+    oss << "\"cutInEyesUrl\":\"" << buildUrlSafe(gateway, member->cutInEyesKey) << "\",";
     oss << "\"themeAccentHex\":\"" << member->themeAccentHex << "\"";
     oss << "}";
 

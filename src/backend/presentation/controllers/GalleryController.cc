@@ -24,6 +24,16 @@ drogon::HttpResponsePtr jsonResponse(int statusCode,
     return resp;
 }
 
+std::string buildUrlSafe(const std::shared_ptr<domain::IObjectStorageGateway> &gateway,
+                         const std::string &key) {
+    if (key.empty()) return "";
+    try {
+        return gateway->buildPublicUrl(key);
+    } catch (...) {
+        return "";
+    }
+}
+
 }  // namespace
 
 void GalleryController::listApprovedArtworks(
@@ -32,6 +42,7 @@ void GalleryController::listApprovedArtworks(
     (void)req;
     auto &services = AppServices::instance();
     auto artworks = services.artworkRepo->findByStatus(domain::ArtworkStatus::APPROVED);
+    auto gateway = services.storage;
 
     std::ostringstream oss;
     oss << "[";
@@ -47,7 +58,7 @@ void GalleryController::listApprovedArtworks(
         oss << "\"title\":\"" << a->title << "\",";
         oss << "\"artistName\":\"" << a->artistName << "\",";
         oss << "\"artistSocialUrl\":\"" << a->artistSocialUrl << "\",";
-        oss << "\"storageKey\":\"" << a->storageKey << "\",";
+        oss << "\"imageUrl\":\"" << buildUrlSafe(gateway, a->storageKey) << "\",";
         oss << "\"isFeatured\":" << (a->isFeatured ? "true" : "false");
         oss << "}";
     }

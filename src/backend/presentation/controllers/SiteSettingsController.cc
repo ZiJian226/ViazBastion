@@ -47,7 +47,12 @@ void SiteSettingsController::getGlobalSettings(
         default: oss << "OFFLINE"; break;
     }
     oss << "\",";
-    oss << "\"featuredTiktokUrls\":[]";
+    oss << "\"featuredTiktokUrls\":[";
+    for (size_t i = 0; i < settings->featuredTiktokUrls.size(); ++i) {
+        if (i > 0) oss << ",";
+        oss << "\"" << settings->featuredTiktokUrls[i] << "\"";
+    }
+    oss << "]";
     oss << "}";
 
     auto resp = drogon::HttpResponse::newHttpResponse();

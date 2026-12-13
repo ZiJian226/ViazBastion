@@ -46,7 +46,12 @@ void CommissionController::listCommissions(
         oss << "\",";
         oss << "\"isOpen\":" << (c->isOpen ? "true" : "false") << ",";
         oss << "\"description\":\"" << c->description << "\",";
-        oss << "\"showcaseTiktokUrls\":[]";
+        oss << "\"showcaseTiktokUrls\":[";
+        for (size_t i = 0; i < c->showcaseTiktokUrls.size(); ++i) {
+            if (i > 0) oss << ",";
+            oss << "\"" << c->showcaseTiktokUrls[i] << "\"";
+        }
+        oss << "]";
         oss << "}";
     }
     oss << "]";
