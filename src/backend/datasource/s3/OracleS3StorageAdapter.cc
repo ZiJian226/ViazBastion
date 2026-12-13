@@ -65,6 +65,43 @@ std::string urlEncode(const std::string &s) {
     return out;
 }
 
+// Extract bare hostname from endpoint URL (e.g., "https://example.com" -> "example.com")
+std::string extractHost(const std::string &endpoint) {
+    std::string host = endpoint;
+    // Remove scheme (https:// or http://)
+    size_t schemePos = host.find("://");
+    if (schemePos != std::string::npos) {
+        host = host.substr(schemePos + 3);
+    }
+    // Remove any trailing path (shouldn't be there for endpoint, but be safe)
+    size_t pathPos = host.find('/');
+    if (pathPos != std::string::npos) {
+        host = host.substr(0, pathPos);
+    }
+    // Remove any port (e.g., example.com:443 -> example.com)
+    size_t portPos = host.find(':');
+    if (portPos != std::string::npos) {
+        host = host.substr(0, portPos);
+    }
+    return host;
+}
+
+// Encode path segments individually: split key by "/", urlEncode each segment, join with "/"
+std::string encodePathSegments(const std::string &key) {
+    if (key.empty()) return "";
+    std::string result;
+    size_t start = 0;
+    while (true) {
+        size_t slash = key.find('/', start);
+        std::string segment = (slash == std::string::npos) ? key.substr(start) : key.substr(start, slash - start);
+        result += urlEncode(segment);
+        if (slash == std::string::npos) break;
+        result += '/';
+        start = slash + 1;
+    }
+    return result;
+}
+
 std::string iso8601Time(std::time_t t) {
     std::tm tm;
     gmtime_r(&t, &tm);
@@ -121,7 +158,8 @@ std::string OracleS3StorageAdapter::generatePresignedPutUrl(
     std::string amzDate = iso8601Time(now);
     std::string dateStamp = iso8601Date(now);
 
-    std::string canonicalUri = "/" + bucket_ + "/" + urlEncode(key);
+    std::string host = extractHost(endpoint_);
+    std::string canonicalUri = "/" + urlEncode(bucket_) + "/" + encodePathSegments(key);
     std::string canonicalQueryString =
         "X-Amz-Algorithm=AWS4-HMAC-SHA256&"
         "X-Amz-Credential=" + urlEncode(accessKeyId_ + "/" + dateStamp + "/" +
@@ -130,7 +168,7 @@ std::string OracleS3StorageAdapter::generatePresignedPutUrl(
         "X-Amz-Expires=" + std::to_string(ttlSeconds) + "&"
         "X-Amz-SignedHeaders=host";
 
-    std::string canonicalHeaders = "host:" + urlEncode(endpoint_) + "\n";
+    std::string canonicalHeaders = "host:" + host + "\n";
     std::string signedHeaders = "host";
     std::string hashedPayload = "UNSIGNED-PAYLOAD";
 
@@ -161,7 +199,8 @@ std::string OracleS3StorageAdapter::generatePresignedReadUrl(
     std::string amzDate = iso8601Time(now);
     std::string dateStamp = iso8601Date(now);
 
-    std::string canonicalUri = "/" + bucket_ + "/" + urlEncode(key);
+    std::string host = extractHost(endpoint_);
+    std::string canonicalUri = "/" + urlEncode(bucket_) + "/" + encodePathSegments(key);
     std::string canonicalQueryString =
         "X-Amz-Algorithm=AWS4-HMAC-SHA256&"
         "X-Amz-Credential=" + urlEncode(accessKeyId_ + "/" + dateStamp + "/" +
@@ -170,7 +209,7 @@ std::string OracleS3StorageAdapter::generatePresignedReadUrl(
         "X-Amz-Expires=" + std::to_string(ttlSeconds) + "&"
         "X-Amz-SignedHeaders=host";
 
-    std::string canonicalHeaders = "host:" + urlEncode(endpoint_) + "\n";
+    std::string canonicalHeaders = "host:" + host + "\n";
     std::string signedHeaders = "host";
     std::string hashedPayload = "UNSIGNED-PAYLOAD";
 
