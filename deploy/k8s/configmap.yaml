@@ -13,7 +13,7 @@ data:
   APP_URL: "https://viazbastion.ddns.net"
   CADDY_HOST: "viazbastion.ddns.net"
   # ACME account contact for Let's Encrypt issuance (non-secret).
-  CADDY_EMAIL: "admin@viazbastion.ddns.net"
+  CADDY_EMAIL: "makotoazusa226@gmail.com"
 
   # SQLite database file. MUST point inside the persistent `viazbastion-db`
   # volume mounted at /data — the backend crashes on startup if this path is
@@ -34,9 +34,9 @@ data:
   SMTP_PORT: "587"
   SMTP_SECURE: "false"
   # Must be a sender/domain approved by OCI Email Delivery before mail dispatches.
-  EMAIL_FROM: "noreply@viazbastion.ddns.net"
+  EMAIL_FROM: "makotoazusa226@gmail.com"
 
   # Auth & bootstrap (non-secret). JWT signing key and seed password are in the Secret.
   JWT_ISSUER: "viazbastion"
   JWT_ACCESS_TTL: "3600"
-  OWNER_SEED_EMAIL: "owner@viazbastion.ddns.net"
+  OWNER_SEED_EMAIL: "aaronviaz1123@gmail.com"

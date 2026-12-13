@@ -92,6 +92,10 @@ spec:
         - name: caddy
           image: caddy:2.10.0-alpine
           imagePullPolicy: IfNotPresent
+          # Be explicit about the binary: relying on the image ENTRYPOINT made the
+          # kubelet try to exec "run" directly ("executable file not found").
+          command:
+            - caddy
           args:
             - run
             - --config
@@ -123,6 +127,12 @@ spec:
             capabilities:
               drop:
                 - ALL
+              # The stock caddy binary carries the cap_net_bind_service file
+              # capability (setcap +ep). With ALL caps dropped the kernel refuses
+              # to exec it ("operation not permitted"). Grant back just this one
+              # so exec succeeds; Caddy binds unprivileged 8080/8443 in-container.
+              add:
+                - NET_BIND_SERVICE
           readinessProbe:
             httpGet:
               path: /

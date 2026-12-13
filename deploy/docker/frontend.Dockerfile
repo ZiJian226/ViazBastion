@@ -33,6 +33,13 @@ COPY --from=builder /app/dist /srv
 RUN mkdir -p /data/caddy /config/caddy \
     && chown -R 10001:10001 /data /config /srv
 
+# The official Caddy binary ships with the cap_net_bind_service file capability
+# (setcap +ep). Under a hardened pod (drop ALL capabilities,
+# allowPrivilegeEscalation:false, RuntimeDefault seccomp) the kernel refuses to
+# exec a binary carrying file caps it may not acquire -> "operation not
+# permitted". We serve on unprivileged :8080, so strip the file cap entirely.
+RUN setcap -r /usr/bin/caddy 2>/dev/null || true
+
 USER 10001:10001
 EXPOSE 8080
 

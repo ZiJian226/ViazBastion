@@ -10,16 +10,16 @@ metadata:
     app.kubernetes.io/component: web
     app.kubernetes.io/part-of: viazbastion
 spec:
-  replicas: 2
+  replicas: 1
   revisionHistoryLimit: 3
   strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxUnavailable: 0
-      maxSurge: 1
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: frontend
+  # Single replica on the 954Mi Always Free VM. maxUnavailable:0 + maxSurge:1
+  # would need headroom for 2 pods during a rollout; on this node the extra pod
+  # cannot schedule. Recreate keeps exactly one frontend pod at a time.
   template:
     metadata:
       labels:
@@ -40,7 +40,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: frontend
-          image: registry.example.com/viaz-bastion/frontend:1.0.0
+          image: docker.io/viaz-bastion/frontend:v0.3-sqlite
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
