@@ -1,0 +1,68 @@
+# ViazBastion — Docker Compose deployment (Oracle Always Free Micro VM).
+#
+# Why compose and not K3s here: the 954Mi burstable Micro instance cannot run the
+# K3s control plane + this app continuously (the hypervisor throttles it once burst
+# credits deplete). Compose has no control-plane overhead, so the same containers
+# run reliably. K3s stays installed on the VM for Kubernetes practice; the LIVE site
+# is served by this file.
+#
+# Usage on the VM (deploy/compose/ on the host):
+#   docker compose --env-file ./secrets.env up -d
+#   docker compose logs -f
+#
+# Images are loaded into the Docker daemon from tars (docker load), since they were
+# built locally and imported to the VM.
+services:
+  backend:
+    image: viaz-bastion/backend:v0.5-presign
+    restart: unless-stopped
+    environment:
+      DATABASE_PATH: /data/viazbastion.db
+    env_file:
+      - ./secrets.env          # OBJECT_STORAGE_*, GOOGLE_*, SMTP_*, JWT_SECRET, OWNER_SEED_* (gitignored)
+    volumes:
+      - ./data:/data           # SQLite file + WAL/SHM persist on the host
+    tmpfs:
+      - /tmp:uid=10001,gid=10001
+      - /app/logs:uid=10001,gid=10001
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && echo done >&3 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: 320m
+    cpus: 0.8
+
+  frontend:
+    image: viaz-bastion/frontend:v0.3-sqlite
+    restart: unless-stopped
+    expose:
+      - "8080"
+    mem_limit: 96m
+    cpus: 0.3
+
+  caddy:
+    image: caddy:2.10.0-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      CADDY_HOST: viazbastion.ddns.net
+      CADDY_EMAIL: makotoazusa226@gmail.com
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data        # ACME cert state — persist so it does NOT re-issue on restart
+      - caddy_config:/config
+    depends_on:
+      - backend
+      - frontend
+    mem_limit: 128m
+    cpus: 0.5
+
+volumes:
+  caddy_data:
+  caddy_config:

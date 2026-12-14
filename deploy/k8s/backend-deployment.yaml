@@ -58,14 +58,18 @@ spec:
                 name: viazbastion-config
             - secretRef:
                 name: viazbastion-secrets
+          # Tuned for the 954Mi OCI Always Free Micro node (K3s control plane
+          # already consumes ~250Mi). Keeping the request small prevents the
+          # scheduler over-committing RAM and the node swap-thrashing on its
+          # slow free-tier disk. Limit caps Drogon so a spike can't OOM the node.
           resources:
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 160Mi
               ephemeral-storage: 64Mi
             limits:
               cpu: "1"
-              memory: 512Mi
+              memory: 320Mi
               ephemeral-storage: 512Mi
           securityContext:
             allowPrivilegeEscalation: false
