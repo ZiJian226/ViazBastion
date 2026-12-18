@@ -77,10 +77,15 @@ std::string PasswordHasher::hash(const std::string &password) {
 bool PasswordHasher::verify(const std::string &password,
                             const std::string &encodedHash) {
     // Parse: $pbkdf2$v=1$i=ITER$salt$hash
-    if (encodedHash.compare(0, 9, "$pbkdf2$") != 0)
+    // NOTE: the prefix "$pbkdf2$" is 8 chars. Comparing/consuming 9 chars here
+    // compared "$pbkdf2$v" against "$pbkdf2$" (never equal) and started parsing
+    // one char late, so every verify() returned false and ALL password logins
+    // were rejected even with correct credentials.
+    static const std::string kPrefix = "$pbkdf2$";
+    if (encodedHash.compare(0, kPrefix.size(), kPrefix) != 0)
         return false;
 
-    size_t pos = 9;
+    size_t pos = kPrefix.size();
     auto nextSep = [&](size_t from) -> size_t {
         return encodedHash.find('$', from);
     };
