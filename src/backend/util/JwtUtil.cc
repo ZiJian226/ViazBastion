@@ -56,9 +56,16 @@ std::string b64UrlEncodeRaw(const unsigned char *data, size_t len) {
         size_t rem = std::min<size_t>(3, len - i);
         for (size_t j = 0; j < rem; ++j) block = (block << 8) | data[i + j];
         block <<= (3 - rem) * 8;
-        for (int j = 3; j >= 0; --j) {
-            int idx = (block >> (j * 6)) & 0x3F;
-            if (j < 3 || rem == 3) out += kB64Url[idx];
+        // Unpadded base64url emits rem+1 chars for the final block:
+        // rem==3 -> 4, rem==2 -> 3, rem==1 -> 2. The previous condition
+        // (j < 3 || rem == 3) wrongly emitted 3 chars when rem==1, appending a
+        // bogus trailing char that corrupted the JWT payload (broke "exp"),
+        // so verifyJwt rejected every freshly-issued token -> checkSession 401.
+        const size_t emit = rem + 1;  // chars to output for this block
+        for (size_t k = 0; k < emit; ++k) {
+            int shift = (3 - static_cast<int>(k)) * 6;
+            int idx = (block >> shift) & 0x3F;
+            out += kB64Url[idx];
         }
     }
     return out;
