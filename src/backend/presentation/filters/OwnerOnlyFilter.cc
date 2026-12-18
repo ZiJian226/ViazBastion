@@ -31,7 +31,13 @@ std::optional<util::JwtPayload> verifySession(const drogon::HttpRequestPtr &req)
     if (!issuer || issuer->empty())
         return std::nullopt;
 
-    const std::string cookieHeader = req->getHeader("cookie");
+    // Drogon exposes cookies via getCookie(); getHeader("cookie") may be empty.
+    // Prefer the parsed cookie so cookie-based sessions authenticate (Bearer
+    // already worked; cookie did not).
+    std::string cookieHeader = req->getHeader("cookie");
+    const std::string sessionCookie = req->getCookie("vb_session");
+    if (cookieHeader.empty() && !sessionCookie.empty())
+        cookieHeader = "vb_session=" + sessionCookie;
     const std::string authHeader = req->getHeader("authorization");
 
     auto token = util::extractToken(cookieHeader, authHeader);

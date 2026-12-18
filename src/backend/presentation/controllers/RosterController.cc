@@ -32,7 +32,11 @@ std::optional<util::JwtPayload> verifySession(const drogon::HttpRequestPtr &req)
     if (!issuer || issuer->empty())
         return std::nullopt;
 
-    const std::string cookieHeader = req->getHeader("cookie");
+    // Drogon exposes cookies via getCookie(); getHeader("cookie") may be empty.
+    std::string cookieHeader = req->getHeader("cookie");
+    const std::string sessionCookie = req->getCookie("vb_session");
+    if (cookieHeader.empty() && !sessionCookie.empty())
+        cookieHeader = "vb_session=" + sessionCookie;
     const std::string authHeader = req->getHeader("authorization");
 
     auto token = util::extractToken(cookieHeader, authHeader);
@@ -171,7 +175,20 @@ void RosterController::updateOwnProfile(
     };
 
     auto &services = AppServices::instance();
-    auto member = services.memberRepo->findBySlug(payload->sub);
+    // payload->sub is the USER id, not the member slug. Resolve the user's
+    // linked memberSlug first, then load that member. (Previously this did
+    // findBySlug(payload->sub) which never matched — the owner session got 404,
+    // so the frontend's checkSession treated the user as logged-out.)
+    auto account = services.userRepo->findById(payload->sub);
+    if (!account) {
+        callback(jsonResponse(404, R"({"error":"account not found"})"));
+        return;
+    }
+    if (account->memberSlug.empty()) {
+        callback(jsonResponse(404, R"({"error":"no member profile linked"})"));
+        return;
+    }
+    auto member = services.memberRepo->findBySlug(account->memberSlug);
     if (!member) {
         callback(jsonResponse(404, R"({"error":"member profile not found"})"));
         return;

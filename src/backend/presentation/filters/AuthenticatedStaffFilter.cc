@@ -30,7 +30,15 @@ std::optional<util::JwtPayload> verifySession(const drogon::HttpRequestPtr &req)
     if (!issuer || issuer->empty())
         return std::nullopt;
 
-    const std::string cookieHeader = req->getHeader("cookie");
+    // Drogon parses the Cookie header into its own cookie map, so
+    // getHeader("cookie") can come back empty — read the parsed cookie first
+    // and only fall back to the raw header. Without this, cookie-based sessions
+    // always failed auth (every authenticated call 401'd) even though the same
+    // token worked via Authorization: Bearer.
+    std::string cookieHeader = req->getHeader("cookie");
+    const std::string sessionCookie = req->getCookie("vb_session");
+    if (cookieHeader.empty() && !sessionCookie.empty())
+        cookieHeader = "vb_session=" + sessionCookie;
     const std::string authHeader = req->getHeader("authorization");
 
     auto token = util::extractToken(cookieHeader, authHeader);
