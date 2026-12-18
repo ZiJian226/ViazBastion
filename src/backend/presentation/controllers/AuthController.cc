@@ -52,8 +52,12 @@ drogon::HttpResponsePtr AuthController::sessionResponse(
 
     auto resp = drogon::HttpResponse::newHttpResponse();
     resp->setStatusCode(drogon::k200OK);
-    resp->setBody(R"({"status":"ok","user":"")" + payload.sub +
-                  R"(","role":"")" + payload.role + R"(","status":"")" +
+    // NOTE: each segment opens the value with a single quote. The earlier
+    // literals ended with "" which emitted a doubled quote (e.g. "user":""val)
+    // producing INVALID JSON — the browser's response.json() then threw and the
+    // login page reported "API offline" on an otherwise successful 200.
+    resp->setBody(R"({"status":"ok","user":")" + payload.sub +
+                  R"(","role":")" + payload.role + R"(","status":")" +
                   payload.status + R"("})");
     resp->setContentTypeCode(drogon::CT_APPLICATION_JSON);
 
@@ -302,7 +306,7 @@ void AuthController::approveStaffAccount(
 
     std::string decision = approve ? "approved" : "rejected";
     callback(jsonResponse(200,
-        R"({"status":"")" + decision +
+        R"({"status":")" + decision +
         R"(","userId":")" + userId + R"("})"));
 }
 
