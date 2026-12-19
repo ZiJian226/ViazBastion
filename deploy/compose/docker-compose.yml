@@ -41,7 +41,7 @@ services:
     cpus: 0.8
 
   frontend:
-    image: viaz-bastion/frontend:v0.3-sqlite
+    image: viaz-bastion/frontend:v0.9-m5
     restart: unless-stopped
     expose:
       - "8080"
