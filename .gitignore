@@ -13,6 +13,8 @@ AGENTS.md
 # Local-only agent dispatch prompts (not part of the shared repo)
 /AGENT_PROMPTS.md
 
+/FEEDBACK.md
+
 # Environment & secrets (reference via .env.example / Kubernetes Secrets only)
 .env
 .env.*

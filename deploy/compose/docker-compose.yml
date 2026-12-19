@@ -14,21 +14,25 @@
 # built locally and imported to the VM.
 services:
   backend:
-    image: viaz-bastion/backend:v0.5-presign
+    image: viaz-bastion/backend:v0.9-cookie
     restart: unless-stopped
     environment:
       DATABASE_PATH: /data/viazbastion.db
     env_file:
-      - ./secrets.env          # OBJECT_STORAGE_*, GOOGLE_*, SMTP_*, JWT_SECRET, OWNER_SEED_* (gitignored)
+      - ./secrets.env # OBJECT_STORAGE_*, GOOGLE_*, SMTP_*, JWT_SECRET, OWNER_SEED_* (gitignored)
     volumes:
-      - ./data:/data           # SQLite file + WAL/SHM persist on the host
+      - ./data:/data # SQLite file + WAL/SHM persist on the host
     tmpfs:
       - /tmp:uid=10001,gid=10001
       - /app/logs:uid=10001,gid=10001
     expose:
       - "8080"
     healthcheck:
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && echo done >&3 || exit 1"]
+      test:
+        [
+          "CMD-SHELL",
+          "exec 3<>/dev/tcp/127.0.0.1/8080 && echo done >&3 || exit 1",
+        ]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -55,7 +59,7 @@ services:
       CADDY_EMAIL: makotoazusa226@gmail.com
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data        # ACME cert state — persist so it does NOT re-issue on restart
+      - caddy_data:/data # ACME cert state — persist so it does NOT re-issue on restart
       - caddy_config:/config
     depends_on:
       - backend
