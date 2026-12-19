@@ -121,6 +121,15 @@ reads "doodle", not sharp). Instead of one hard-coded design:
   route cut-in.
 - Each design exposes **tunable fields** (e.g. edge shape/sharpness, timing,
   colors, panel count).
+- **Owner-uploaded media (multiple):** the owner can upload a **set of images
+  and/or videos** that a transition design uses — e.g. the intro panel portraits
+  and the route cut-in clips. Supports **multiple items per design** (CRUD: add /
+  remove / reorder), and the transition picks from the set (the NFR-2 "random 1
+  of N" cut-in clips become this owner-managed set, no longer a fixed 5). Image
+  item = static; video item = muted autoplay (consistent with FR-7). Uploads go
+  to **Object Storage** (referenced by key) with backend MIME/size validation;
+  the chosen design + its media keys + tuned fields all persist (FR-0). Keep a
+  built-in default set so a transition still renders before any upload.
 - Managed from the Owner **site settings → transition customization** page
   (FR-14.4) and persisted (FR-0).
 

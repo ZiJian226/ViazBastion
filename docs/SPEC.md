@@ -141,7 +141,7 @@ OWNER_SEED_PASSWORD=<strong-owner-password>   # hashed with Argon2id on first bo
 Visual identity is supplied by the project's local brand inputs (kept out of version control). The frontend consumes them through these abstract asset classes; each public asset is optimized and uploaded to Object Storage (referenced by `avatarKey` / `cutInEyesKey` / `storageKey`), never committed to the repo.
 
 - **Member model art:** full-body transparent PNGs + bust/avatar crops per member. Avatar crops drive the roster directory; full-body sheets drive profile hero sections and NFR-1 panels.
-- **Cut-in eye clips:** a small set of short eye-close-up video clips for NFR-2 (random pick per navigation), each with a static fallback frame.
+- **Cut-in eye clips:** a small set of short eye-close-up video clips for NFR-2 (random pick per navigation), each with a static fallback frame. NOTE: per `docs/FEEDBACK-REQUIREMENTS.md` NFR-1b/2b, this set (and the intro panel media) is now **owner-uploadable** (multiple images/videos per transition design, CRUD, stored in Object Storage) rather than a fixed built-in set; a built-in default remains as a fallback.
 - **Section headers:** a matched family of ornamental banner plates (crimson + gold, distressed italic type) used as page/section titles across the public pages (e.g. "About Me", "Lore", "Stream Rules").
 - **Mascot / reaction set:** a library of chibi animated emotes used tastefully for cursor/mascot, empty/loading/404 states, and hover reactions. All decorative motion respects `prefers-reduced-motion`.
 - **Palette:** crimson (`#B01C1C`–`#D42E2E`), gold (`#E8B44A`), obsidian (`#121218`–`#1A1A22`), electric blue (`#2436E8`). Per-member accent is driven by `members.themeAccentHex`.
