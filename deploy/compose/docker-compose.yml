@@ -43,7 +43,7 @@ services:
     cpus: 0.8
 
   frontend:
-    image: viaz-bastion/frontend:v0.10-personnel
+    image: viaz-bastion/frontend:v0.11-carousel
     restart: unless-stopped
     expose:
       - "8080"
