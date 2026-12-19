@@ -30,7 +30,9 @@ services:
     healthcheck:
       test:
         [
-          "CMD-SHELL",
+          "CMD",
+          "bash",
+          "-c",
           "exec 3<>/dev/tcp/127.0.0.1/8080 && echo done >&3 || exit 1",
         ]
       interval: 30s
