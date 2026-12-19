@@ -14,7 +14,7 @@
 # built locally and imported to the VM.
 services:
   backend:
-    image: viaz-bastion/backend:v0.9-cookie
+    image: viaz-bastion/backend:v0.11-personnel
     restart: unless-stopped
     environment:
       DATABASE_PATH: /data/viazbastion.db
@@ -41,7 +41,7 @@ services:
     cpus: 0.8
 
   frontend:
-    image: viaz-bastion/frontend:v0.9-m5
+    image: viaz-bastion/frontend:v0.10-personnel
     restart: unless-stopped
     expose:
       - "8080"
