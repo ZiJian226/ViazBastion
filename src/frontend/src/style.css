@@ -163,3 +163,225 @@ body {
 .vb-card-accented {
   border-color: var(--vb-card-accent, var(--vb-crimson));
 }
+
+.vb-media-carousel {
+  position: relative;
+  width: 100%;
+}
+
+.vb-media-carousel:focus-visible {
+  outline: 2px solid var(--vb-gold);
+  outline-offset: 2px;
+}
+
+.vb-media-carousel__viewport {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--vb-border);
+  border-radius: 12px;
+  background: var(--vb-obsidian-muted);
+  isolation: isolate;
+}
+
+.vb-media-carousel__track {
+  display: flex;
+  width: 100%;
+  transition: transform 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+
+.vb-media-carousel__slide {
+  aspect-ratio: 16 / 9;
+  flex: 0 0 100%;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  background: var(--vb-obsidian-muted);
+}
+
+.vb-media-carousel__media {
+  position: absolute;
+  inset: 0;
+}
+
+.vb-media-carousel__media-img,
+.vb-media-carousel__embed,
+.vb-media-carousel__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+}
+
+.vb-media-carousel__embed {
+  background: var(--vb-obsidian);
+}
+
+.vb-media-carousel__video {
+  background: #000;
+}
+
+.vb-media-carousel__caption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  margin: 0;
+  padding: 40px 14px 12px;
+  background: linear-gradient(to top, rgba(6, 6, 10, 0.9), rgba(6, 6, 10, 0.45) 55%, transparent);
+  color: var(--vb-frost);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.vb-media-carousel__caption--hidden {
+  display: none;
+}
+
+.vb-media-carousel__empty,
+.vb-media-carousel__fallback,
+.vb-media-carousel__linkcard {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.vb-media-carousel__empty {
+  margin: 0;
+  color: var(--vb-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.vb-media-carousel__fallback {
+  color: var(--vb-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.vb-media-carousel__linkcard {
+  gap: 10px;
+  background: var(--vb-obsidian-elevated);
+  text-align: center;
+}
+
+.vb-media-carousel__link-label {
+  margin: 0;
+  color: var(--vb-fg-muted);
+  font-size: 13px;
+}
+
+.vb-media-carousel__link {
+  color: var(--vb-gold);
+  font-size: 13px;
+  font-weight: 700;
+  text-underline-offset: 2px;
+}
+
+.vb-media-carousel__nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid rgba(240, 242, 245, 0.35);
+  border-radius: 9999px;
+  background: rgba(18, 18, 24, 0.78);
+  color: var(--vb-frost);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+  backdrop-filter: blur(4px);
+}
+
+.vb-media-carousel__nav--previous {
+  left: 10px;
+}
+
+.vb-media-carousel__nav--next {
+  right: 10px;
+}
+
+.vb-media-carousel__nav:hover:not(:disabled) {
+  border-color: var(--vb-gold);
+  background: rgba(176, 28, 28, 0.9);
+}
+
+.vb-media-carousel__nav:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.vb-media-carousel__nav:focus-visible,
+.vb-media-carousel__dot:focus-visible {
+  outline: 2px solid var(--vb-gold);
+  outline-offset: 2px;
+}
+
+.vb-media-carousel__footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-top: 10px;
+}
+
+.vb-media-carousel__counter {
+  color: var(--vb-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.vb-media-carousel__dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vb-media-carousel__dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: rgba(163, 170, 184, 0.45);
+  cursor: pointer;
+  transition: width 180ms ease, background 180ms ease;
+}
+
+.vb-media-carousel__dot.is-active {
+  width: 20px;
+  background: var(--vb-gold);
+}
+
+.vb-media-carousel__nav[hidden],
+.vb-media-carousel__dots[hidden],
+.vb-media-carousel__footer[hidden],
+.vb-media-carousel__empty[hidden] {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .vb-media-carousel__nav {
+    width: 2rem;
+    height: 2rem;
+    font-size: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vb-media-carousel__track {
+    transition: none;
+  }
+
+  .vb-media-carousel__dot {
+    transition: none;
+  }
+}
