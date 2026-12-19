@@ -8,11 +8,11 @@
 
 namespace domain {
 
-// FR-1.3 / FR-2.1: Owner approves or rejects a pending Staff registration.
-class ApproveStaffRegistration {
+// FR-1.3 / FR-2.1: Owner approves or rejects a pending Personnel registration.
+class ApprovePersonnelRegistration {
 public:
-    ApproveStaffRegistration(std::shared_ptr<IUserRepository> userRepository,
-                             std::shared_ptr<IEmailGateway> emailGateway)
+    ApprovePersonnelRegistration(std::shared_ptr<IUserRepository> userRepository,
+                                 std::shared_ptr<IEmailGateway> emailGateway)
         : userRepository_(std::move(userRepository)),
           emailGateway_(std::move(emailGateway)) {}
 

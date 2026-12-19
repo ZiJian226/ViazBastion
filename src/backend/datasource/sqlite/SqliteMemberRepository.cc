@@ -98,7 +98,7 @@ SqliteMemberRepository::rowToMember(sqlite3_stmt *stmt) const {
 
     std::string orgRole = reinterpret_cast<const char *>(sqlite3_column_text(stmt, 2));
     p->organizationRole = (orgRole == "OWNER")
-        ? domain::OrganizationRole::OWNER : domain::OrganizationRole::STAFF;
+        ? domain::OrganizationRole::OWNER : domain::OrganizationRole::PERSONNEL;
 
     std::string specialty = reinterpret_cast<const char *>(sqlite3_column_text(stmt, 3));
     if (specialty == "VTUBER") p->specialty = domain::Specialty::VTUBER;

@@ -15,7 +15,7 @@
 
 #include "presentation/AppServices.h"
 
-#include "domain/usecases/ApproveStaffRegistration.h"
+#include "domain/usecases/ApprovePersonnelRegistration.h"
 #include "domain/usecases/ModerateArtwork.h"
 #include "domain/usecases/SubmitFanArt.h"
 
@@ -106,7 +106,7 @@ int main() {
     auto mail = std::make_shared<datasource::OciSmtpEmailAdapter>();
 
     // Domain use cases (wired to ports, never to concrete adapters).
-    auto approveStaff = std::make_shared<domain::ApproveStaffRegistration>(
+    auto approveStaff = std::make_shared<domain::ApprovePersonnelRegistration>(
         userRepo, mail);
     auto submitFanArt =
         std::make_shared<domain::SubmitFanArt>(artworkRepo, storage);

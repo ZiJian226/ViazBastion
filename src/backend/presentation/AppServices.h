@@ -8,7 +8,7 @@
 #include "domain/ports/IObjectStorageGateway.h"
 #include "domain/ports/ISiteSettingsRepository.h"
 #include "domain/ports/IUserRepository.h"
-#include "domain/usecases/ApproveStaffRegistration.h"
+#include "domain/usecases/ApprovePersonnelRegistration.h"
 #include "domain/usecases/ModerateArtwork.h"
 #include "domain/usecases/SubmitFanArt.h"
 
@@ -30,7 +30,7 @@ public:
     }
 
     // Use cases
-    std::shared_ptr<domain::ApproveStaffRegistration> approveStaff;
+    std::shared_ptr<domain::ApprovePersonnelRegistration> approveStaff;
     std::shared_ptr<domain::SubmitFanArt> submitFanArt;
     std::shared_ptr<domain::ModerateArtwork> moderateArtwork;
 

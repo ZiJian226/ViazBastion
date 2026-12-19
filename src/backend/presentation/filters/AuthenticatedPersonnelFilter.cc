@@ -1,4 +1,4 @@
-#include "presentation/filters/AuthenticatedStaffFilter.h"
+#include "presentation/filters/AuthenticatedPersonnelFilter.h"
 
 #include <drogon/HttpTypes.h>
 #include <drogon/HttpResponse.h>
@@ -50,9 +50,9 @@ std::optional<util::JwtPayload> verifySession(const drogon::HttpRequestPtr &req)
 
 }  // namespace
 
-void AuthenticatedStaffFilter::doFilter(const drogon::HttpRequestPtr &req,
-                                        drogon::FilterCallback &&fc,
-                                        drogon::FilterChainCallback &&fcc) {
+void AuthenticatedPersonnelFilter::doFilter(const drogon::HttpRequestPtr &req,
+                                            drogon::FilterCallback &&fc,
+                                            drogon::FilterChainCallback &&fcc) {
     auto payload = verifySession(req);
     if (!payload.has_value()) {
         auto resp = drogon::HttpResponse::newHttpResponse();
@@ -63,7 +63,7 @@ void AuthenticatedStaffFilter::doFilter(const drogon::HttpRequestPtr &req,
         return;
     }
 
-    // Only ACTIVE Staff or Owner may proceed
+    // Only ACTIVE Personnel or Owner may proceed
     if (payload->status != "ACTIVE") {
         auto resp = drogon::HttpResponse::newHttpResponse();
         resp->setStatusCode(drogon::k403Forbidden);
@@ -76,7 +76,7 @@ void AuthenticatedStaffFilter::doFilter(const drogon::HttpRequestPtr &req,
     if (payload->role != "STAFF" && payload->role != "OWNER") {
         auto resp = drogon::HttpResponse::newHttpResponse();
         resp->setStatusCode(drogon::k403Forbidden);
-        resp->setBody(R"({"error":"forbidden: staff or owner required"})");
+        resp->setBody(R"({"error":"forbidden: personnel or owner required"})");
         resp->setContentTypeCode(drogon::CT_APPLICATION_JSON);
         fc(resp);
         return;
@@ -85,7 +85,7 @@ void AuthenticatedStaffFilter::doFilter(const drogon::HttpRequestPtr &req,
     fcc();
 }
 
-bool AuthenticatedStaffFilter::isAuthenticatedStaff(
+bool AuthenticatedPersonnelFilter::isAuthenticatedPersonnel(
     const drogon::HttpRequestPtr &req) {
     auto payload = verifySession(req);
     return payload.has_value() && payload->status == "ACTIVE" &&

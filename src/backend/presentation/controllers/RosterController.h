@@ -4,7 +4,7 @@
 #include <memory>
 
 #include "domain/ports/IUserRepository.h"
-#include "presentation/filters/AuthenticatedStaffFilter.h"
+#include "presentation/filters/AuthenticatedPersonnelFilter.h"
 #include "presentation/filters/OwnerOnlyFilter.h"
 
 namespace presentation {
@@ -25,7 +25,7 @@ public:
     ADD_METHOD_TO(RosterController::getPublicRoster, "/api/roster",
                   drogon::Get);
     ADD_METHOD_TO(RosterController::updateOwnProfile, "/api/roster/me",
-                  "presentation::AuthenticatedStaffFilter",
+                  "presentation::AuthenticatedPersonnelFilter",
                   drogon::Put);
     ADD_METHOD_TO(RosterController::getMemberProfile, "/api/roster/{1}",
                   drogon::Get);

@@ -74,7 +74,7 @@ SqliteUserRepository::rowToUser(sqlite3_stmt *stmt) const {
 
     std::string roleStr = reinterpret_cast<const char *>(sqlite3_column_text(stmt, 4));
     user->role = (roleStr == "OWNER") ? domain::AccountRole::OWNER
-                                      : domain::AccountRole::STAFF;
+                                      : domain::AccountRole::PERSONNEL;
 
     std::string statusStr = reinterpret_cast<const char *>(sqlite3_column_text(stmt, 5));
     if (statusStr == "ACTIVE")

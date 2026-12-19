@@ -1,4 +1,4 @@
-#include "domain/usecases/ApproveStaffRegistration.h"
+#include "domain/usecases/ApprovePersonnelRegistration.h"
 
 #include <ctime>
 #include <sstream>
@@ -7,9 +7,9 @@
 
 namespace domain {
 
-void ApproveStaffRegistration::execute(const std::string &ownerId,
-                                       const std::string &targetUserId,
-                                       bool approve) {
+void ApprovePersonnelRegistration::execute(const std::string &ownerId,
+                                           const std::string &targetUserId,
+                                           bool approve) {
     (void)ownerId;  // Owner identity is verified by the filter; logged for audit
 
     auto target = userRepository_->findById(targetUserId);
@@ -17,8 +17,8 @@ void ApproveStaffRegistration::execute(const std::string &ownerId,
         // Target user does not exist; nothing to do.
         return;
     }
-    if (target->role != AccountRole::STAFF) {
-        // Only Staff registrations can be approved/rejected.
+    if (target->role != AccountRole::PERSONNEL) {
+        // Only Personnel registrations can be approved/rejected.
         return;
     }
 

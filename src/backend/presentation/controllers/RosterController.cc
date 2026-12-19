@@ -92,6 +92,7 @@ void RosterController::getPublicRoster(
         }
         oss << "\",";
         oss << "\"organizationRole\":\"";
+        // Output stored DB string "STAFF" for API compatibility, not C++ enum name "PERSONNEL"
         oss << (m->organizationRole == domain::OrganizationRole::OWNER ? "OWNER" : "STAFF");
         oss << "\",";
         oss << "\"avatarUrl\":\"" << buildUrlSafe(gateway, m->avatarKey) << "\"";
@@ -132,6 +133,7 @@ void RosterController::getMemberProfile(
     }
     oss << "\",";
     oss << "\"organizationRole\":\"";
+    // Output stored DB string "STAFF" for API compatibility, not C++ enum name "PERSONNEL"
     oss << (member->organizationRole == domain::OrganizationRole::OWNER ? "OWNER" : "STAFF");
     oss << "\",";
     oss << "\"bio\":\"" << member->bio << "\",";

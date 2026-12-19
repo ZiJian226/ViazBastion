@@ -23,8 +23,8 @@ add_executable(viaz-bastion
     presentation/controllers/CommissionController.cc
     presentation/controllers/SiteSettingsController.cc
     presentation/filters/OwnerOnlyFilter.cc
-    presentation/filters/AuthenticatedStaffFilter.cc
-    domain/usecases/ApproveStaffRegistration.cc
+    presentation/filters/AuthenticatedPersonnelFilter.cc
+    domain/usecases/ApprovePersonnelRegistration.cc
     domain/usecases/SubmitFanArt.cc
     domain/usecases/ModerateArtwork.cc
     datasource/sqlite/SqliteDb.cc

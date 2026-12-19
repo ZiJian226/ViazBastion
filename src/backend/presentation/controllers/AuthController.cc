@@ -113,12 +113,12 @@ void AuthController::loginWithGoogle(
     auto &services = AppServices::instance();
     auto user = services.userRepo->findByEmail(payload->email);
     if (!user) {
-        // Create a new PENDING Staff account (FR-1.2, FR-1.3)
+        // Create a new PENDING Personnel account (FR-1.2, FR-1.3)
         user = std::make_shared<domain::UserAccount>();
         user->userId = generateUserId();
         user->email = payload->email;
         user->googleSub = payload->sub;
-        user->role = domain::AccountRole::STAFF;
+        user->role = domain::AccountRole::PERSONNEL;
         user->status = domain::AccountStatus::PENDING;
         user->createdAt = std::to_string(std::time(nullptr));
         services.userRepo->save(*user);
@@ -141,10 +141,10 @@ void AuthController::loginWithGoogle(
     callback(sessionResponse(jwtPayload, secret, issuer, ttl));
 }
 
-void AuthController::registerStaff(
+void AuthController::registerPersonnel(
     const drogon::HttpRequestPtr &req,
     std::function<void(const drogon::HttpResponsePtr &)> &&callback) {
-    // FR-1.2: Prospective Staff self-registration. Creates a PENDING account
+    // FR-1.2: Prospective Personnel self-registration. Creates a PENDING account
     // that cannot log in until Owner approval (FR-1.3). No session JWT is issued
     // here — a PENDING account cannot authenticate — so JWT config is not read.
 
@@ -183,12 +183,12 @@ void AuthController::registerStaff(
         return;
     }
 
-    // Create PENDING Staff account (FR-1.3: cannot log in until Owner approves)
+    // Create PENDING Personnel account (FR-1.3: cannot log in until Owner approves)
     auto user = std::make_shared<domain::UserAccount>();
     user->userId = generateUserId();
     user->email = email;
     user->passwordHash = util::PasswordHasher::hash(password);
-    user->role = domain::AccountRole::STAFF;
+    user->role = domain::AccountRole::PERSONNEL;
     user->status = domain::AccountStatus::PENDING;
     user->createdAt = std::to_string(std::time(nullptr));
     services.userRepo->save(*user);
@@ -279,11 +279,11 @@ void AuthController::loginWithPassword(
     callback(sessionResponse(jwtPayload, secret, issuer, ttl));
 }
 
-void AuthController::approveStaffAccount(
+void AuthController::approvePersonnelAccount(
     const drogon::HttpRequestPtr &req,
     std::function<void(const drogon::HttpResponsePtr &)> &&callback,
     std::string userId) {
-    // FR-2.1: Owner approves/rejects a pending Staff registration.
+    // FR-2.1: Owner approves/rejects a pending Personnel registration.
     // OwnerOnlyFilter ensures only Owner can reach this handler.
     (void)req;
 

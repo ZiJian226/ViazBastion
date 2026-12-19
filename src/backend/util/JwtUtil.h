@@ -7,9 +7,11 @@
 namespace util {
 
 // Payload claims carried in the ViazBastion session JWT.
+// Note: The role field uses the stored database string values ("OWNER", "STAFF"),
+// not the C++ enum names (AccountRole::OWNER, AccountRole::PERSONNEL).
 struct JwtPayload {
     std::string sub;      // userId
-    std::string role;     // "OWNER" | "STAFF"
+    std::string role;     // "OWNER" | "STAFF" (stored DB string)
     std::string status;   // "PENDING" | "ACTIVE" | "SUSPENDED"
     std::string email;
     std::string iss;
