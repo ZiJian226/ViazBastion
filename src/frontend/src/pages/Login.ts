@@ -10,7 +10,7 @@ export const loginPage: PageModule = {
       h(
         'p',
         'mt-3 text-sm text-vb-muted',
-        'Sign in with email (Owner and approved Staff accounts) or continue with Google OAuth 2.0. Sessions use HttpOnly JWT cookies.',
+        'Sign in with email (Owner and approved Personnel accounts) or continue with Google OAuth 2.0. Sessions use HttpOnly JWT cookies.',
       ),
     );
 
@@ -105,7 +105,7 @@ export const loginPage: PageModule = {
 
     section.append(form, googleForm, link(
       '/register',
-      'Register as Staff (Owner approval required)',
+      'Register as Personnel (Owner approval required)',
       'mt-6 inline-block text-sm text-vb-accent underline',
     ));
     return section;

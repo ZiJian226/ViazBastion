@@ -6,8 +6,8 @@ import { homePage } from './pages/Home.ts';
 import { loginPage } from './pages/Login.ts';
 import { notFoundPage } from './pages/NotFound.ts';
 import { registerPage } from './pages/Register.ts';
-import { staffPage } from './pages/Staff.ts';
-import { staffProfilePage } from './pages/StaffProfile.ts';
+import { personnelPage } from './pages/Personnel.ts';
+import { personnelProfilePage } from './pages/PersonnelProfile.ts';
 import { termsPage } from './pages/Terms.ts';
 import type { PageModule, RouteParams } from './pages/page.ts';
 import type { CutInTransitionOverlay } from './animations/CutInTransitionOverlay.ts';
@@ -30,14 +30,14 @@ function matchRoute(pathname: string): { page: PageModule; params: RouteParams }
   if (pathname === '/') {
     return { page: homePage, params };
   }
-  if (pathname === '/staff') {
-    return { page: staffPage, params };
+  if (pathname === '/personnel') {
+    return { page: personnelPage, params };
   }
-  if (pathname.startsWith('/staff/')) {
-    const slugPart = pathname.slice('/staff/'.length).split('/')[0] ?? '';
+  if (pathname.startsWith('/personnel/')) {
+    const slugPart = pathname.slice('/personnel/'.length).split('/')[0] ?? '';
     if (slugPart !== '') {
       params.slug = decodeURIComponent(slugPart);
-      return { page: staffProfilePage, params };
+      return { page: personnelProfilePage, params };
     }
   }
   if (pathname === '/gallery') {
@@ -62,6 +62,13 @@ function matchRoute(pathname: string): { page: PageModule; params: RouteParams }
     return { page: dashboardPage, params };
   }
   return { page: notFoundPage, params };
+}
+
+/** Legacy `/staff/*` URLs are redirected to `/personnel/*` so old links never 404. */
+function canonicalPath(pathname: string): string {
+  if (pathname === '/staff') return '/personnel';
+  if (pathname.startsWith('/staff/')) return '/personnel' + pathname.slice('/staff'.length);
+  return pathname;
 }
 
 export function createRouter(options: RouterOptions): Router {
@@ -102,15 +109,21 @@ export function createRouter(options: RouterOptions): Router {
 
   async function navigate(to: string): Promise<void> {
     const url = new URL(to, window.location.origin);
-    if (url.pathname === window.location.pathname && !transitioning) {
+    const pathname = canonicalPath(url.pathname);
+    if (pathname === window.location.pathname && !transitioning) {
       return;
     }
-    window.history.pushState(null, '', `${url.pathname}${url.search}`);
-    await transitionTo(url.pathname);
+    window.history.pushState(null, '', `${pathname}${url.search}`);
+    await transitionTo(pathname);
   }
 
   async function start(): Promise<void> {
-    const pathname = window.location.pathname;
+    const url = new URL(window.location.href);
+    const pathname = canonicalPath(url.pathname);
+    if (pathname !== url.pathname) {
+      url.pathname = pathname;
+      window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+    }
     renderRoute(pathname);
     if (options.intro.shouldPlay(pathname)) {
       await options.intro.play();
@@ -118,7 +131,7 @@ export function createRouter(options: RouterOptions): Router {
   }
 
   window.addEventListener('popstate', () => {
-    void transitionTo(window.location.pathname);
+    void transitionTo(canonicalPath(window.location.pathname));
   });
 
   document.addEventListener('click', (event) => {

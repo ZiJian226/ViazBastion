@@ -8,7 +8,7 @@ function specialtyLabel(specialty: string): string {
   return specialty.replace(/_/g, ' ');
 }
 
-function mountStaff(root: HTMLElement): Promise<void> {
+function mountPersonnel(root: HTMLElement): Promise<void> {
   const grid = root.querySelector<HTMLElement>('[data-roster-grid]');
   if (grid === null) {
     return Promise.resolve();
@@ -35,7 +35,7 @@ function mountStaff(root: HTMLElement): Promise<void> {
         }
 
         const nameLink = link(
-          `/staff/${encodeURIComponent(member.slug)}`,
+          `/personnel/${encodeURIComponent(member.slug)}`,
           member.displayName,
           'block font-bold text-vb-ink hover:text-vb-accent',
         );
@@ -86,35 +86,35 @@ function mountStaff(root: HTMLElement): Promise<void> {
         grid.append(card);
       }
       if (grid.childElementCount === 0) {
-        grid.append(h('p', 'text-vb-muted', 'No staff profiles yet.'));
+        grid.append(h('p', 'text-vb-muted', 'No personnel profiles yet.'));
       }
     } catch {
       grid.replaceChildren(
-        h('p', 'text-vb-muted', 'Staff directory unavailable (API offline).'),
+        h('p', 'text-vb-muted', 'Personnel directory unavailable (API offline).'),
       );
     }
   })();
 }
 
-export const staffPage: PageModule = {
+export const personnelPage: PageModule = {
   render() {
     const section = h('section', 'mx-auto max-w-6xl px-4 py-12');
-    section.append(bannerPlate({ text: 'Staff', headingLevel: 1 }));
+    section.append(bannerPlate({ text: 'Personnel', headingLevel: 1 }));
     section.append(
       h(
         'p',
         'mt-3 text-vb-muted',
-        'The Owner and Staff team. The Owner profile is highlighted.',
+        'The Owner and Personnel team. The Owner profile is highlighted.',
       ),
     );
     const grid = h(
       'div',
       'mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3',
-      'Loading staff directory…',
+      'Loading personnel directory…',
     );
     grid.setAttribute('data-roster-grid', '');
     section.append(grid);
     return section;
   },
-  mount: mountStaff,
+  mount: mountPersonnel,
 };

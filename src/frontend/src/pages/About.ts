@@ -10,7 +10,7 @@ export const aboutPage: PageModule = {
       h(
         'p',
         'mt-4 leading-relaxed text-vb-muted',
-        'The community began with a single creator: the Wolf from the North, born beneath a blood moon and marked by a fractured divine seal. From that obsidian-stone sanctuary, a small team of Staff joined — voice actors, illustrators, and co-op companions — to deliver character dubs, gothic portraits, and cut-in eye banners, together with the fans who watch, submit, and commission.',
+        'The community began with a single creator: the Wolf from the North, born beneath a blood moon and marked by a fractured divine seal. From that obsidian-stone sanctuary, a small team of Personnel joined — voice actors, illustrators, and co-op companions — to deliver character dubs, gothic portraits, and cut-in eye banners, together with the fans who watch, submit, and commission.',
       ),
       h(
         'p',

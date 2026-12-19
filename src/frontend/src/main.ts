@@ -34,7 +34,7 @@ function renderShellHeader(currentPath: string): void {
 }
 
 // Real session check: `PUT /api/roster/me` only resolves for an
-// authenticated (ACTIVE Staff or Owner) session cookie.
+// authenticated (ACTIVE Personnel or Owner) session cookie.
 async function refreshAuthState(pathname: string): Promise<void> {
   isAuthenticated = await checkSession();
   renderShellHeader(pathname);

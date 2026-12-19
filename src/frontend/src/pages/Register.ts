@@ -1,17 +1,17 @@
-import { ApiError, registerStaff } from '../services/api.ts';
+import { ApiError, registerPersonnel } from '../services/api.ts';
 import { h } from '../components/dom.ts';
 import type { PageModule } from './page.ts';
 
-/** FR-1.2/FR-1.3: prospective Staff register here and stay PENDING until Owner approval. */
+/** FR-1.2/FR-1.3: prospective Personnel register here and stay PENDING until Owner approval. */
 export const registerPage: PageModule = {
   render() {
     const section = h('section', 'mx-auto max-w-md px-4 py-16');
     section.append(
-      h('h1', 'text-3xl font-black', 'Register as Staff'),
+      h('h1', 'text-3xl font-black', 'Register as Personnel'),
       h(
         'p',
         'mt-3 text-sm text-vb-muted',
-        'PublicViewer accounts cannot be created. New Staff registrations require Owner approval before login is allowed.',
+        'PublicViewer accounts cannot be created. New Personnel registrations require Owner approval before login is allowed.',
       ),
     );
     const form = h('form', 'mt-6 space-y-4', '');
@@ -51,7 +51,7 @@ export const registerPage: PageModule = {
           return;
         }
         try {
-          await registerStaff({ email, password });
+          await registerPersonnel({ email, password });
           status.textContent =
             'Registration received. Awaiting Owner approval before you can log in.';
           form.reset();

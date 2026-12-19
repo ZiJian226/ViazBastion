@@ -6,7 +6,7 @@ import { avatar } from '../components/Avatar.ts';
 import { setEyeClipCandidates } from '../animations/CutInTransitionOverlay.ts';
 import type { PageModule } from './page.ts';
 
-async function mountStaffProfile(
+async function mountPersonnelProfile(
   root: HTMLElement,
   slug: string,
 ): Promise<void> {
@@ -83,7 +83,7 @@ async function mountStaffProfile(
   }
 }
 
-export const staffProfilePage: PageModule = {
+export const personnelProfilePage: PageModule = {
   render(params) {
     const slug = params.slug ?? '';
     const section = h('section', 'mx-auto max-w-5xl px-4 py-12');
@@ -119,11 +119,11 @@ export const staffProfilePage: PageModule = {
       artRow,
       body,
       social,
-      link('/staff', 'Back to Staff directory', 'mt-10 inline-block text-vb-accent'),
+      link('/personnel', 'Back to Personnel directory', 'mt-10 inline-block text-vb-accent'),
     );
     return section;
   },
   mount(root, params) {
-    return mountStaffProfile(root, params.slug ?? '');
+    return mountPersonnelProfile(root, params.slug ?? '');
   },
 };

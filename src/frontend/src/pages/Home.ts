@@ -95,7 +95,7 @@ async function mountHome(root: HTMLElement): Promise<void> {
         ownerName.textContent = owner.displayName;
       }
       if (ownerLink !== null) {
-        ownerLink.href = `/staff/${encodeURIComponent(owner.slug)}`;
+        ownerLink.href = `/personnel/${encodeURIComponent(owner.slug)}`;
       }
     }
     if (teaserGrid !== null) {
@@ -121,7 +121,7 @@ async function mountHome(root: HTMLElement): Promise<void> {
         const nameWrapper = h('div', 'flex-1 min-w-0', '');
         nameWrapper.append(
           link(
-            `/staff/${encodeURIComponent(member.slug)}`,
+            `/personnel/${encodeURIComponent(member.slug)}`,
             member.displayName,
             'block font-bold text-vb-ink hover:text-vb-accent',
           ),
@@ -146,7 +146,7 @@ async function mountHome(root: HTMLElement): Promise<void> {
     }
     if (teaserGrid !== null) {
       teaserGrid.replaceChildren(
-        h('p', 'text-vb-muted', 'Staff directory unavailable (API offline).'),
+        h('p', 'text-vb-muted', 'Personnel directory unavailable (API offline).'),
       );
     }
   }
@@ -163,7 +163,7 @@ export const homePage: PageModule = {
       h(
         'p',
         'mt-4 max-w-2xl text-vb-muted',
-        'Home of the Owner, the Staff team, and community fan works. Browse the staff directory, gallery, and open commissions.',
+        'Home of the Owner, the Personnel team, and community fan works. Browse the personnel directory, gallery, and open commissions.',
       ),
     );
 

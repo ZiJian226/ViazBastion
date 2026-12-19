@@ -10,16 +10,16 @@
  *   GET   /api/commissions                     PUT /api/commissions/{commissionId}
  *   GET   /api/settings                        PUT /api/settings
  *   POST  /api/auth/login/google               POST /api/auth/login (email)
- *   POST  /api/auth/register/staff
+ *   POST  /api/auth/register/personnel
  *   PATCH /api/admin/registrations/{userId}
  *
  * DTO field names follow SPEC.md SS6 (camelCase). Only generic role
- * identifiers are used (`Owner` / `Staff` / `PublicViewer`).
+ * identifiers are used (`Owner` / `Personnel` / `PublicViewer`).
  */
 
-export type AccountRole = 'OWNER' | 'STAFF';
+export type AccountRole = 'OWNER' | 'PERSONNEL';
 export type AccountStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED';
-export type OrganizationRole = 'OWNER' | 'STAFF';
+export type OrganizationRole = 'OWNER' | 'PERSONNEL';
 export type Specialty = 'VTUBER' | 'VOICE_ACTOR' | 'ARTIST' | 'COOP';
 export type CommissionCategory = 'VOICE_ACTING' | 'ART';
 export type ArtworkCategory = 'MODEL_REF' | 'FAN_ART';
@@ -82,7 +82,7 @@ export interface LoginEmailRequest {
   password: string;
 }
 
-export interface RegisterStaffRequest {
+export interface RegisterPersonnelRequest {
   email: string;
   password: string;
   displayName?: string;
@@ -259,14 +259,14 @@ export function loginWithPassword(body: LoginEmailRequest): Promise<unknown> {
   });
 }
 
-export function registerStaff(body: RegisterStaffRequest): Promise<unknown> {
-  return request<unknown>('/api/auth/register/staff', {
+export function registerPersonnel(body: RegisterPersonnelRequest): Promise<unknown> {
+  return request<unknown>('/api/auth/register/personnel', {
     method: 'POST',
     ...jsonBody(body),
   });
 }
 
-export function approveStaffRegistration(
+export function approvePersonnelRegistration(
   userId: string,
   approval: ApprovalRequest,
 ): Promise<unknown> {
@@ -278,7 +278,7 @@ export function approveStaffRegistration(
 
 /**
  * Real session check: `PUT /api/roster/me` requires an authenticated
- * (ACTIVE Staff or Owner) session cookie. Without one the backend
+ * (ACTIVE Personnel or Owner) session cookie. Without one the backend
  * rejects the request with 401, so a resolved promise means a session
  * exists.
  */

@@ -79,7 +79,7 @@ export const commissionsPage: PageModule = {
       h(
         'p',
         'mt-3 text-vb-muted',
-        'Voice acting and illustration showcases from Staff, loaded from the API.',
+        'Voice acting and illustration showcases from Personnel, loaded from the API.',
       ),
     );
     const list = h('div', 'mt-8 grid gap-4 md:grid-cols-2', 'Loading commissions...');

@@ -28,14 +28,14 @@ async function mountDashboard(root: HTMLElement): Promise<void> {
     if (isOwner) {
       const items: readonly DashboardItem[] = [
         {
-          title: 'Staff registrations',
-          body: 'Owner approval queue for prospective Staff accounts (FR-1.3).',
-          href: '/staff',
+        title: 'Personnel registrations',
+        body: 'Owner approval queue for prospective Personnel accounts (FR-1.3).',
+          href: '/personnel',
         },
         {
           title: 'Profiles',
-          body: 'Owner manages the Owner and Staff profiles (FR-2.1).',
-          href: '/staff',
+          body: 'Owner manages the Owner and Personnel profiles (FR-2.1).',
+          href: '/personnel',
         },
         {
           title: 'Fan-art moderation',
@@ -61,12 +61,12 @@ async function mountDashboard(root: HTMLElement): Promise<void> {
       const items: readonly DashboardItem[] = [
         {
           title: 'My profile',
-          body: 'Staff manage their own profile details (FR-2.2).',
-          href: '/staff',
+          body: 'Personnel manage their own profile details (FR-2.2).',
+          href: '/personnel',
         },
         {
           title: 'My commissions',
-          body: 'Staff manage commission availability and showcase links (FR-2.2).',
+          body: 'Personnel manage commission availability and showcase links (FR-2.2).',
           href: '/commissions',
         },
       ];
@@ -95,7 +95,7 @@ export const dashboardPage: PageModule = {
       h(
         'p',
         'mt-3 text-vb-muted',
-        'Role-gated management area: the Owner master dashboard or the Staff self-management view.',
+        'Role-gated management area: the Owner master dashboard or the Personnel self-management view.',
       ),
     );
     const body = h('div', 'mt-8', 'Loading dashboard...');

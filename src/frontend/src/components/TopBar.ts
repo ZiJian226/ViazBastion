@@ -3,7 +3,7 @@ import { h, link } from './dom.ts';
 /** FR-3.1: TopBar shows links exclusively to Primary Pages. */
 export const PRIMARY_LINKS: readonly { href: string; label: string }[] = [
   { href: '/', label: 'Home' },
-  { href: '/staff', label: 'Staff' },
+  { href: '/personnel', label: 'Personnel' },
   { href: '/gallery', label: 'Gallery' },
   { href: '/commissions', label: 'Commissions' },
 ];
