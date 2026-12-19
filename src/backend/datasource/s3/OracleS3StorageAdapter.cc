@@ -115,8 +115,6 @@ std::string iso8601Date(std::time_t t) {
     return buf;
 }
 
-}  // namespace
-
 OracleS3StorageAdapter::OracleS3StorageAdapter() {
     endpoint_ = envOrDefault("OBJECT_STORAGE_ENDPOINT");
     if (!endpoint_.empty() && endpoint_.back() == '/') {
@@ -238,3 +236,4 @@ std::string OracleS3StorageAdapter::generatePresignedReadUrl(
 }
 
 }  // namespace datasource
+}  // namespace
